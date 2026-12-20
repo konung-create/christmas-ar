@@ -133,11 +133,17 @@ export function dispose(root) {
   const materials = new Set();
   root.traverse((o) => {
     o.geometry?.dispose();
+    o.skeleton?.dispose();
     if (o.material) materials.add(o.material);
   });
+  const textures = new Set();
   for (const m of materials) {
-    m.map?.dispose();
+    for (const v of Object.values(m)) if (v?.isTexture) textures.add(v);
     m.dispose();
+  }
+  for (const tex of textures) {
+    tex.dispose();
+    tex.image?.close?.();
   }
   root.removeFromParent();
 }

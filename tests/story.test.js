@@ -7,7 +7,7 @@ import { dispose } from "../src/sculpt.js";
 test("First minute, random continuation and no adjacent repeats", () => {
   const s = new Story();
   s.reset(true);
-  for (let id = 0; id < 6; id++) {
+  for (let id = 0; id < cast.length; id++) {
     assert.equal(s.id, id);
     assert.equal(s.mode, "intro");
     s.advance(intro[id]);
@@ -18,7 +18,7 @@ test("First minute, random continuation and no adjacent repeats", () => {
     const prev = s.id;
     s.advance(s.duration);
     assert.notEqual(s.id, prev);
-    assert.ok(s.id >= 0 && s.id < 10);
+    assert.ok(s.id >= 0 && s.id < cast.length + effects.length);
     assert.equal(s.mode, "random");
   }
 });

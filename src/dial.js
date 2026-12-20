@@ -1,3 +1,4 @@
+import { north } from "./north.js";
 import * as T from "three";
 import { angles } from "./time.js";
 import { studio } from "./sculpt.js";
@@ -60,21 +61,7 @@ function painting(wood) {
     g.beginPath();
     g.arc(0, 0, 280, 0, PI * 2);
     g.clip();
-    for (let layer = 0; layer < 3; layer++) {
-      g.fillStyle = ["#347287", "#1d495f", "#0b2338"][layer];
-      for (let x = -270; x < 280; x += 9) {
-        const y = 141 + layer * 49 + 55 * cos(0.011 * x + layer * 0.35),
-          h = 35 + random() * 84;
-        g.fillRect(x - 5, y, 11, 220);
-        for (let i = 0; i < 4; i++) {
-          g.beginPath();
-          g.moveTo(x, y - h + i * h * 0.2);
-          g.lineTo(x - h * (0.08 + i * 0.033), y - h * 0.58 + i * h * 0.2);
-          g.lineTo(x + h * (0.08 + i * 0.033), y - h * 0.58 + i * h * 0.2);
-          g.fill();
-        }
-      }
-    }
+    north(g);
     g.restore();
     g.fillStyle = "#ffe2a1";
     g.beginPath();
@@ -86,7 +73,7 @@ function painting(wood) {
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.font = "bold 24px Georgia, serif";
-    g.fillText("I U R L E S", 0, 107);
+    g.fillText("I U R L E S", 0, 97);
     for (let i = 0; i < 60; i++) {
       const a = (i * PI) / 30;
       g.save();
@@ -176,6 +163,43 @@ export function dial() {
       );
     } else oval(trim, gold, x, y, 0.065, 0.012, 0.004, 0.005, -a + 0.47);
   }
+  // Snow-crystal crown and paired openwork leaves.
+  const crown = joint(root, 0, 0.47, 0.026);
+  for (let i = 0; i < 8; i++) {
+    const a = (i * PI) / 4;
+    add(
+      crown,
+      new T.OctahedronGeometry(0.025),
+      i % 2 ? 0x4abfcc : 0xffe6a8,
+      0.044 * sin(a),
+      0.044 * cos(a),
+      0,
+      0.41,
+      1.33,
+      0.53,
+      -a,
+    );
+  }
+  oval(crown, gold, 0, 0, 0.005, 0.028, 0.028, 0.016);
+  add(crown, new T.OctahedronGeometry(0.022), 0x38f9e6, 0, 0, 0.02);
+  for (const s of [-1, 1])
+    for (let i = 0; i < 8; i++) {
+      const a = s * (0.11 + i * 0.046),
+        x = 0.472 * sin(a),
+        y = 0.472 * cos(a);
+      oval(
+        trim,
+        i % 2 ? 0xe8a531 : 0xffdf8d,
+        x,
+        y,
+        0.021,
+        0.027,
+        0.009,
+        0.009,
+        -a + s * 0.57,
+      );
+      oval(trim, 0x217780, x, y, 0.028, 0.018, 0.005, 0.005, -a + s * 0.57);
+    }
   finish();
   function hand(h, w, z, color) {
     const shape = new T.Shape();

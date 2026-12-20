@@ -5,3 +5,5 @@
 *.css text eol=lf
 *.yml text eol=lf
 *.ogg binary
+*.glb binary
+public/assets/* binary

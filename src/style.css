@@ -376,3 +376,19 @@ output:not([hidden]) {
     max-height: calc(100dvh - 260px);
   }
 }
+
+#preset {
+  max-width: 79%;
+  font-size: 14px;
+}
+#cast button:last-child {
+  grid-column: span 2;
+}
+#panel.book {
+  max-height: calc(100dvh - 118px);
+}
+@media (max-height: 530px) {
+  #panel.book {
+    max-height: calc(100dvh - 16px);
+  }
+}

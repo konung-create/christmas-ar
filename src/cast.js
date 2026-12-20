@@ -1,3 +1,4 @@
+import { brocade } from "./brocade.js";
 import * as T from "three";
 import { studio } from "./sculpt.js";
 const snow = 0xf5faff,
@@ -49,7 +50,66 @@ export function actor(id, n) {
       );
     moves.push((t) => (tail.rotation.z = 0.47 + 0.23 * sin(t * 4)));
   }
-  if (id === 0) {
+  if (id === 6) {
+    // Compact owl for offline / reduced detail.
+    const head = joint(body, 0, 0.7, 0);
+    o(body, shade, 0, 0.39, 0, 0.252, 0.323, 0.196);
+    o(body, snow, 0, 0.38, 0.093, 0.198, 0.257, 0.142);
+    o(head, snow, 0, 0, 0, 0.28, 0.238, 0.212);
+    for (const s of sides) {
+      o(head, shade, s * 0.103, -0.012, 0.162, 0.126, 0.133, 0.05);
+      o(head, coal, s * 0.105, 0, 0.206, 0.081, 0.082, 0.022);
+      o(head, gold, s * 0.105, 0, 0.22, 0.068, 0.07, 0.019);
+      o(head, coal, s * 0.105, 0, 0.233, 0.044);
+      o(head, snow, s * 0.105 - 0.012, 0.02, 0.271, 0.012);
+      const wing = joint(body, s * 0.188, 0.534, -0.008);
+      for (let i = 0; i < 6; i++)
+        o(
+          wing,
+          i % 2 ? snow : shade,
+          s * 0.022 * i,
+          -0.192 + i * 0.026,
+          0,
+          0.058,
+          0.222,
+          0.119,
+          s * 0.24,
+        );
+      for (let j = 0; j < 3; j++)
+        o(
+          body,
+          gold,
+          s * (0.064 + j * 0.033),
+          0.08,
+          0.094,
+          0.021,
+          0.029,
+          0.071,
+        );
+      moves.push(
+        (t) => (wing.rotation.z = s * (0.11 + 0.35 * Math.max(0, sin(t * 2)))),
+      );
+    }
+    for (let j = 0; j < 3; j++)
+      for (let i = -1; i <= 1; i++)
+        o(
+          body,
+          0x8097ae,
+          i * 0.086,
+          0.4 - j * 0.066,
+          0.231 - 0.018 * Math.abs(i) - 0.006 * j,
+          0.023,
+          0.009,
+          0.009,
+          i * 0.25,
+        );
+    rod(head, bark, [0, -0.045, 0.21], [0, -0.133, 0.25], 0.036, 0.003);
+    moves.push((t) => {
+      head.rotation.y = 0.72 * Math.tanh(2 * sin(t * 1.14));
+      head.rotation.z = 0.174 * sin(t * 1.7);
+      body.rotation.y = 0.12 * cos(t * 2);
+    });
+  } else if (id === 0) {
     // Mountain hare, hind paws stay planted during the anticipation squash.
     const fur = 0xe0e4eb;
     o(body, fur, 0, 0.282, 0, 0.195, 0.25, 0.16);
@@ -227,6 +287,31 @@ export function actor(id, n) {
     for (const y of [0.04, 0.17, 0.29])
       rod(house, gold, [-0.153, y, 0.3], [0.153, y, 0.3], 0.014);
     rod(house, bark, [0, 0.06, 0.298], [0, 0.29, 0.298], 0.014);
+    // Carved shutters, sill and cornice icicles.
+    for (const s of sides) {
+      for (let j = 0; j < 4; j++)
+        rod(
+          house,
+          j % 2 ? 0x388480 : 0x125757,
+          [s * 0.22, 0.072 + j * 0.059, 0.281],
+          [s * 0.22, 0.126 + j * 0.059, 0.281],
+          0.034,
+        );
+      for (let j = 0; j < 5; j++) {
+        const x = s * (0.084 + j * 0.062),
+          y = 0.644 - 0.047 * j;
+        rod(
+          house,
+          0xb6f4ff,
+          [x, y, 0.38],
+          [x, y - 0.065 - 0.036 * sin(j * 7), 0.38],
+          0.013,
+          0.001,
+        );
+      }
+      o(house, gold, s * 0.217, 0.185, 0.326, 0.018, 0.033, 0.012);
+    }
+    o(house, snow, 0, 0.038, 0.331, 0.181, 0.019, 0.035);
     o(house, 0xffd675, 0, 0.453, 0.274, 0.056, 0.055, 0.018);
     add(house, new T.BoxGeometry(0.097, 0.32, 0.115), red, 0.207, 0.59, -0.116);
     o(house, snow, 0.207, 0.752, -0.116, 0.083, 0.037, 0.088);
@@ -290,6 +375,22 @@ export function actor(id, n) {
       0.005,
     );
     if (witch) {
+      for (const s of sides) {
+        hoop(head, 0xb26b24, s * 0.056, 0.013, 0.133, 0.044, 0.005);
+        o(head, gold, s * 0.132, -0.066, 0.054, 0.013, 0.024, 0.016);
+        for (let j = 0; j < 5; j++)
+          o(
+            head,
+            0xe29b59,
+            s * (0.012 + j * 0.029),
+            0.181 - 0.002 * j * j,
+            0.112 - 0.003 * j * j,
+            0.009,
+          );
+      }
+      rod(head, gold, [-0.015, 0.02, 0.133], [0.015, 0.02, 0.133], 0.005);
+    }
+    if (witch) {
       curve(
         head,
         skin,
@@ -336,6 +437,20 @@ export function actor(id, n) {
       }
       for (const s of sides)
         o(head, snow, s * 0.046, -0.057, 0.155, 0.066, 0.025, 0.026, -s * 0.29);
+      for (const s of sides)
+        for (let j = 0; j < 4; j++) {
+          curve(
+            head,
+            j % 2 ? 0xe2e8ff : snow,
+            [
+              [s * (0.047 + j * 0.014), -0.076, 0.127],
+              [s * (0.037 + j * 0.011), -0.124, 0.144],
+              [s * 0.015 * j, -0.187 - j * 0.01, 0.137],
+              [s * (0.017 + j * 0.011), -0.204 - j * 0.009, 0.132],
+            ],
+            0.012,
+          );
+        }
       o(head, red, 0, 0.133, -0.012, 0.148, 0.118, 0.141);
       hoop(head, snow, 0, 0.101, 0, 0.146, 0.029, true);
       hoop(head, gold, 0, 0.148, 0, 0.142, 0.008, true);
@@ -350,6 +465,21 @@ export function actor(id, n) {
         o(head, gold, x * 1.22, y + 0.055 * cos(a), 0.038, 0.014);
         o(head, snow, x, y, 0.043, 0.012, 0.026, 0.01, -a);
       }
+      for (const s of sides) {
+        for (let j = 0; j < 5; j++)
+          o(head, snow, s * 0.131, -j * 0.021, 0.103, 0.009);
+        o(head, ice, s * 0.131, -0.109, 0.106, 0.014, 0.026, 0.014);
+        curve(
+          head,
+          gold,
+          [
+            [s * 0.122, 0.098, 0.064],
+            [s * 0.087, 0.161, 0.072],
+            [0, 0.216, 0.078],
+          ],
+          0.006,
+        );
+      }
       o(head, blue, 0, 0.19, 0.05, 0.024, 0.044, 0.017);
       for (let i = -6; i <= 6; i++)
         o(
@@ -363,23 +493,7 @@ export function actor(id, n) {
     }
     const hem = maiden ? 0.209 : 0.245;
     if (!witch) {
-      turn(
-        body,
-        coat,
-        0,
-        0,
-        0,
-        [
-          [0, 0.089],
-          [hem, 0.092],
-          [hem, 0.135],
-          [0.149, 0.456],
-          [0.168, 0.576],
-          [0.12, 0.66],
-          [0, 0.664],
-        ],
-        0.81,
-      );
+      body.add(brocade(hem, maiden, n));
       for (const s of sides)
         o(body, coal, s * 0.088, 0.059, 0.046, 0.069, 0.061, 0.118);
       for (let i = 0; i < 28; i++) {
@@ -444,6 +558,18 @@ export function actor(id, n) {
       o(body, coat, 0, 0.513, 0, 0.184, 0.174, 0.148);
       o(body, gold, 0, 0.55, 0.146, 0.02);
     }
+    if (!witch)
+      for (let j = -6; j <= 6; j++) {
+        const a = j * 0.215;
+        o(
+          body,
+          j % 2 ? gold : snow,
+          0.136 * sin(a),
+          0.592 - 0.056 * cos(a),
+          0.134 * cos(a),
+          0.012,
+        );
+      }
     o(body, witch ? edge : snow, 0, 0.641, 0, 0.186, 0.061, 0.15);
     for (const s of sides) {
       const arm = joint(body, s * 0.142, 0.59, 0);
@@ -502,9 +628,15 @@ export function actor(id, n) {
         elbow.rotation.x = -1.24;
       } else
         moves.push((t) => {
-          arm.rotation.z = s * (0.76 + 0.41 * sin(2.6 * t + s));
-          elbow.rotation.z = s * (1.11 + 0.42 * sin(4 * t));
-          elbow.rotation.x = -0.48;
+          const salute = (0.5 + 0.5 * sin(t * 1.14 + s)) ** 2;
+          arm.rotation.z =
+            s * (0.42 + (maiden ? 0.81 : 0.59) * salute + 0.09 * sin(t * 2.7));
+          elbow.rotation.z =
+            s *
+            (0.56 +
+              (witch ? 0.71 : 0.95) * salute +
+              0.27 * sin(5 * t + s) * salute);
+          elbow.rotation.x = -0.52 - 0.33 * cos(2 * t + s);
         });
     }
     if (witch) {
@@ -538,6 +670,8 @@ export function actor(id, n) {
       });
     }
     moves.push((t) => {
+      head.rotation.x =
+        0.066 * sin(t * 2.6) + 0.121 * Math.max(0, cos(t * 1.75)) ** 6;
       head.rotation.z = 0.085 * sin(2.3 * t);
       head.rotation.y = 0.27 * sin(t * 1.9);
       body.rotation.y = 0.17 * sin(1.75 * t);

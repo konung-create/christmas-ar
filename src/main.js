@@ -1,3 +1,4 @@
+import { Quality, presets } from "./quality.js";
 import * as T from "three";
 import { createModel } from "./model.js";
 
@@ -152,9 +153,10 @@ labels.forEach((name, id) => {
   const button = document.createElement("button");
   button.textContent = name;
   button.onclick = () => run(id);
-  $(id < 6 ? "#cast" : "#effects").append(button);
+  $(id < cast.length ? "#cast" : "#effects").append(button);
 });
-const settingKeys = ["level", "scale", "orientation", "sound"];
+const quality = new Quality();
+const settingKeys = ["preset", "level", "scale", "orientation", "sound"];
 function settings() {
   $("#percent").textContent = $("#scale").value + "%";
   $("#tip").textContent =
@@ -166,7 +168,7 @@ function settings() {
 for (const key of settingKeys) {
   const input = $("#" + key);
   try {
-    const saved = localStorage.getItem("winter:" + key);
+    const saved = localStorage.getItem("winter3:" + key);
     if (saved !== null) {
       if (key === "sound") input.checked = saved === "true";
       else if (
@@ -177,15 +179,26 @@ for (const key of settingKeys) {
     }
   } catch {}
   input.addEventListener("input", () => {
+    if (key === "level") quality.reset(+input.value);
+    if (key === "preset" && presets[input.value]) {
+      $("#scale").value = presets[input.value];
+      $("#orientation").value = input.value === "theatre" ? "wall" : "floor";
+    }
+    if (key === "scale" || key === "orientation") $("#preset").value = "custom";
+    try {
+      for (const k of ["preset", "scale", "orientation"])
+        localStorage.setItem("winter3:" + k, $("#" + k).value);
+    } catch {}
     try {
       localStorage.setItem(
-        "winter:" + key,
+        "winter3:" + key,
         key === "sound" ? input.checked : input.value,
       );
     } catch {}
     settings();
   });
 }
+quality.reset(+$("#level").value);
 settings();
 
 function resize() {
@@ -196,7 +209,7 @@ function resize() {
     Math.min(
       devicePixelRatio,
       1.5,
-      Math.sqrt(levels[+$("#level").value].pixels / (w * h)),
+      Math.sqrt(levels[quality.level].pixels / (w * h)),
     ),
   );
   renderer.setSize(w, h, false);
@@ -258,6 +271,7 @@ function stop(message = "Часы без камеры") {
   story.reset(false);
   model.clear();
   panel(null);
+  quality.reset(+$("#level").value);
   const old = session;
   session = null;
   old?.abort.abort();
@@ -281,6 +295,7 @@ async function start() {
   silence();
   panel(null);
   story.reset(false);
+  quality.reset(+$("#level").value);
   const current = (session = { pending: true, abort: new AbortController() });
   document.body.classList.add("ar");
   $("#toggle span").textContent = "Остановить камеру";
@@ -365,11 +380,12 @@ renderer.setAnimationLoop((t) => {
     story.advance(dt);
     if (prev === "party" && story.mode !== "party") silence();
     const floor = !!session && $("#orientation").value === "floor";
+    if (session && quality.sample(dt)) resize();
     const scale = session ? $("#scale").value / 100 : 1;
     model.update(
       now,
       story,
-      +$("#level").value,
+      quality.level,
       floor,
       scale,
       dt,
@@ -403,7 +419,9 @@ renderer.setAnimationLoop((t) => {
       found: "найден",
       search: "поиск",
     }[stage.dataset.tracking];
-    const name = model.character?.name ?? "—";
+    const name =
+      (model.character?.name ?? "—") +
+      (model.character?.userData.detail ? " GLB" : "");
     const engine = session?.pending ? "ожидание" : modes[story.mode];
     info.textContent = [
       "v" +
@@ -423,7 +441,9 @@ renderer.setAnimationLoop((t) => {
         Math.round(model.scale * 100) +
         "% · " +
         (renderer.capabilities.isWebGL2 ? "WebGL2" : "WebGL1"),
-      renderer.info.render.triangles + " треуг.",
+      renderer.info.render.triangles +
+        " треуг. · " +
+        ["низк.", "сред.", "выс."][quality.level],
       "Ошибки: " + (window.lastFault || "нет"),
     ].join("\n");
     frames = 0;

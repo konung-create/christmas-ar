@@ -28,12 +28,18 @@ const shot = async (name, clip) => {
     });
 };
 try {
+  const glbs = [];
+  page.on("response", (response) => {
+    if (response.url().endsWith(".glb") && response.ok())
+      glbs.push(response.url());
+  });
   await page.goto(server.resolvedUrls.local[0]);
+  assert.equal(glbs.length, 0);
   await page.waitForSelector('#stage[data-mode="clock"]');
   await shot("dial");
   await page.click("#diag");
   const buttons = page.locator("#cast button,#effects button");
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 11; i++) {
     await page.click("#magic");
     const btn = buttons.nth(i),
       name = await btn.innerText();
@@ -42,11 +48,16 @@ try {
       (text) => document.querySelector("#status").textContent === text,
       name,
     );
+    if ([0, 1, 6].includes(i))
+      await page.waitForFunction(() =>
+        document.querySelector("output").textContent.includes(" GLB"),
+      );
     await page.waitForTimeout(1400);
     await shot("model" + i, { x: 0, y: 180, width: 390, height: 420 });
     console.log(name, await page.locator("output").innerText());
   }
   await page.click("#diag");
+  assert.equal(new Set(glbs).size, 3);
   await page.click("#party");
   await page.waitForSelector('#stage[data-mode="party"]');
   await page.waitForFunction(() =>

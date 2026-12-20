@@ -1,3 +1,4 @@
+import { portalDetail } from "./north.js";
 import { createFraming } from "./framing.js";
 import * as T from "three";
 import { actor } from "./cast.js";
@@ -129,15 +130,51 @@ function forest() {
     );
   }
   for (let i = 0; i < 14; i++) {
-    const x = 0.265 * sin(i * 2.39),
+    const x = (i % 2 ? 1 : -1) * (0.093 + 0.17 * Math.abs(sin(i * 2.39))),
       y = -Math.sqrt(0.32 ** 2 - x * x);
     fir(
       gate,
       x,
       y,
       -0.021 + 0.006 * i,
-      0.12 + 0.244 * (0.5 + 0.5 * cos(i * 4)),
+      0.12 + 0.216 * (0.5 + 0.5 * cos(i * 4)),
     );
+  }
+  // Lit windows and snow-covered roofs beyond the foreground trees.
+  for (const [x, y, z, k] of [
+    [-0.051, -0.156, 0.009, 0.92],
+    [0.044, -0.172, 0.019, 1.13],
+  ]) {
+    add(
+      gate,
+      new T.BoxGeometry(0.091 * k, 0.077 * k, 0.067 * k),
+      0x87331e,
+      x,
+      y,
+      z,
+    );
+    for (const s of [-1, 1]) {
+      add(
+        gate,
+        new T.BoxGeometry(0.081 * k, 0.016, 0.093 * k),
+        0xe2f8ff,
+        x + s * 0.029 * k,
+        y + 0.053 * k,
+        z,
+        1,
+        1,
+        1,
+        -s * 0.59,
+      );
+      add(
+        gate,
+        new T.BoxGeometry(0.017, 0.028, 0.009),
+        0xffb93c,
+        x + s * 0.021,
+        y,
+        z + 0.035 * k,
+      );
+    }
   }
   oval(gate, 0xdafbff, 0, -0.247, 0.044, 0.211, 0.065, 0.028);
   for (let i = 0; i < 2; i++)
@@ -227,13 +264,49 @@ export function createModel() {
   );
   aurora.frustumCulled = false;
   world.add(aurora);
+  const animateGate = portalDetail(gate);
+  const shade = new T.Mesh(
+    new T.PlaneGeometry(1, 1),
+    new T.MeshBasicMaterial({
+      color: 0x193458,
+      map,
+      transparent: true,
+      opacity: 0.59,
+      depthWrite: false,
+    }),
+  );
+  shade.rotation.x = -Math.PI / 2 + 0.24;
+  world.add(shade);
   const fit = createFraming();
+  let pending = null;
+  async function upgrade(id, signal, name) {
+    try {
+      const { loadActor } = await import("./rig.js");
+      signal.throwIfAborted();
+      const detail = await loadActor(id, signal, quality);
+      if (signal.aborted) {
+        dispose(detail.root);
+        return;
+      }
+      detail.root.name = name;
+      detail.root.userData.detail = true;
+      detail.root.visible = false;
+      dispose(current.root);
+      current = detail;
+      world.add(detail.root);
+    } catch (error) {
+      if (!signal.aborted)
+        console.warn("Сохранена локальная модель", error.message);
+    }
+  }
   let effective = 1;
   let current = null,
     lastId = -1,
     quality = -1,
     mix = 0;
   function clear() {
+    pending?.abort();
+    pending = null;
     if (current) dispose(current.root);
     current = null;
     lastId = -1;
@@ -242,7 +315,7 @@ export function createModel() {
     const { time: t, id, fx, fade, mode } = story,
       profile = levels[level],
       festive = mode === "party";
-    const hero = id >= 0 && id < 6,
+    const hero = id >= 0 && id < 7,
       portal = fx === 0;
     if (lastId !== id || level !== quality) {
       clear();
@@ -252,6 +325,10 @@ export function createModel() {
         current = actor(id, profile.segments);
         current.root.name = story.name;
         world.add(current.root);
+        if (level > 0 && [0, 1, 6].includes(id)) {
+          pending = new AbortController();
+          upgrade(id, pending.signal, story.name);
+        }
       }
       lastId = id;
       snowGeo.setDrawRange(0, profile.snow);
@@ -270,7 +347,9 @@ export function createModel() {
     if (story.mode === "test") mix = 1;
     else mix += (target - mix) * (1 - Math.exp(-dt * 5));
     clock.update(date);
-    clock.root.scale.setScalar(0.91 - 0.385 * mix);
+    clock.root.scale.setScalar(
+      (camera ? 0.91 : 1.04) * (1 - mix) + 0.525 * mix,
+    );
     clock.root.position.set(
       -0.244 * mix,
       0.058 + 0.049 * mix + 0.008 * sin(t * 1.7),
@@ -286,7 +365,9 @@ export function createModel() {
     );
     gate.visible = portal;
     if (portal) {
-      gate.scale.setScalar(0.01 + fade * 0.91);
+      animateGate(t);
+      gate.scale.setScalar(0.01 + fade * (0.91 + 0.017 * sin(2 * t)));
+      gate.rotation.y = 0.108 * sin(t * 0.71);
       portalLights.forEach((s, i) =>
         s.position.set(
           0.34 * sin(t + (i * 2 * PI) / 13),
@@ -295,7 +376,9 @@ export function createModel() {
         ),
       );
     }
+    shade.visible = !!current && level > 0;
     if (current) {
+      current.root.visible = true;
       const fly = id === 3,
         walk = id === 0 || id === 2;
       const x =
@@ -307,15 +390,31 @@ export function createModel() {
             : 0.022 * sin(t));
       current.root.position.set(
         story.mode === "test" ? 0.195 : x,
-        fly ? -0.243 + 0.086 * sin(t * 2) : -0.337,
+        fly ? -0.243 + 0.086 * sin(t * 2) : -0.352,
         story.mode === "test" ? 0.18 : 0.133,
       );
       current.root.scale.setScalar(
-        (id === 0 ? 0.545 : id === 2 ? 0.55 : fly ? 0.49 : 0.634) *
-          (story.mode === "test" ? 1 : 0.66 + 0.34 * fade),
+        (id === 6
+          ? 0.54
+          : id === 0
+            ? 0.545
+            : id === 2
+              ? 0.55
+              : fly
+                ? 0.49
+                : 0.634) * (story.mode === "test" ? 1 : 0.66 + 0.34 * fade),
       );
-      current.root.rotation.y = -0.21 + 0.28 * sin(t * 1.62);
+      current.root.rotation.y =
+        id === 6 ? -0.07 + 0.12 * sin(t * 1.13) : -0.21 + 0.28 * sin(t * 1.62);
       current.pose(t);
+      const lift = fly
+        ? 0.17 + 0.082 * sin(t * 3)
+        : id === 0
+          ? 0.092 * Math.max(0, sin(3.2 * t))
+          : 0;
+      shade.position.set(current.root.position.x, -0.321, 0.109);
+      shade.scale.set(0.49 + lift, 0.26 + lift, 0.1);
+      shade.material.opacity = (0.71 - 2 * lift) * fade;
     }
     // MindAR uses pixel units in its camera space. Scale particles to the actual anchor.
     const unit = root.parent?.matrix.elements;
@@ -345,7 +444,31 @@ export function createModel() {
         x = r * sin(a),
         y = r * cos(a),
         z = 0.08 * sin(i) + 0.115;
-      if (id === 3 && i % 3 !== 0) {
+      if (id === 6) {
+        const orbit = (i / profile.sparks) * 2 * PI + t;
+        x = 0.19 + 0.239 * cos(orbit);
+        y = 0.09 + 0.193 * sin(orbit) + 0.041 * sin(3 * orbit + t);
+        z = 0.11 + 0.146 * cos(orbit);
+      } else if (id === 2 && i % 2) {
+        const u = (i * 0.382 + 0.43 * t) % 1;
+        x = 0.31 + 0.093 * u * sin(i + t);
+        y = 0.083 + 0.35 * u;
+        z = 0.085;
+      } else if (id === 1 && i % 2) {
+        x = 0.19 + (0.14 + 0.086 * cos(a)) * sin(a);
+        y = -0.3 + 0.68 * ((t * 0.24 + i * 0.054) % 1);
+        z = 0.1 + 0.19 * cos(a);
+      } else if (id === 5 && i % 3) {
+        const u = (t * 1.21 + i * 0.317) % 1;
+        x = 0.38 + u * 0.16 * cos(i * 12);
+        y = 0.316 + 0.19 * u * sin(i * 12) - 0.16 * u * u;
+        z = 0.22;
+      } else if (id === 0 && i % 2) {
+        const u = (t * 1.02 + i * 0.2) % 1;
+        x = 0.19 + sin(i) * u * 0.163;
+        y = -0.313 + 0.146 * sin(u * PI);
+        z = 0.19 + cos(i) * 0.047;
+      } else if (id === 3 && i % 3 !== 0) {
         // Golden wake follows the mortar along its flight path.
         const lag = i / profile.sparks;
         x = 0.19 + 0.13 * sin((t - lag) * 1.66) - lag * 0.35;

@@ -5,6 +5,7 @@ export const cast = [
   "Баба Яга",
   "Снегурочка",
   "Дед Мороз",
+  "Белая сова",
 ];
 export const effects = ["Портал", "Северное сияние", "Звездопад", "Метель"];
 export const levels = [
@@ -12,9 +13,9 @@ export const levels = [
   { snow: 135, sparks: 46, segments: 14, pixels: 800000 },
   { snow: 240, sparks: 92, segments: 20, pixels: 1250000 },
 ];
-export const intro = [8, 8, 9, 9, 10, 11];
-const sequence = [0, 1, 2, 3, 4, 5, 7, 6, 0, 9, 2, 3, 8, 1, 4, 5, 7];
-const accents = [2, 3, 0, 2, 3, 1];
+export const intro = [7, 7, 8, 8, 8, 10, 7];
+const sequence = [0, 1, 2, 3, 4, 5, 6, 8, 7, 0, 10, 2, 3, 9, 1, 4, 5, 8];
+const accents = [2, 3, 0, 2, 3, 1, 0];
 export class Story {
   constructor(random = Math.random) {
     this.random = random;
@@ -40,8 +41,8 @@ export class Story {
               ? 8 + this.random() * 5
               : 12;
     this.fx =
-      id >= 6
-        ? id - 6
+      id >= cast.length
+        ? id - cast.length
         : mode === "random"
           ? Math.floor(this.random() * 4)
           : (accents[id] ?? -1);
@@ -62,11 +63,11 @@ export class Story {
   next() {
     if (
       (this.mode === "intro" || this.mode === "party") &&
-      this.slot + 1 < (this.mode === "intro" ? 6 : sequence.length)
+      this.slot + 1 < (this.mode === "intro" ? cast.length : sequence.length)
     ) {
       this.set(this.mode, sequence[this.slot + 1], this.slot + 1);
     } else {
-      let id = Math.floor(this.random() * 9);
+      let id = Math.floor(this.random() * (cast.length + effects.length - 1));
       if (id >= this.id && this.id >= 0) id++;
       this.set("random", id);
     }

@@ -65,6 +65,7 @@ function observe() {
         width: Math.max(0, Math.round(x1 - x0)),
         height: Math.max(0, Math.round(y1 - y0)),
         name: actor.name,
+        skinned: !!actor.getObjectByProperty("isSkinnedMesh", true),
         webgl: gl.getParameter(gl.VERSION),
       };
       window.probe = false;
@@ -149,7 +150,7 @@ try {
     await page.waitForTimeout(2950);
     await check(cast[0], "beforeRight");
   } else {
-    assert.equal(await page.innerText("#version"), "v0.2.1");
+    assert.equal(await page.innerText("#version"), "v0.3.0");
     for (const name of cast) await check(name, "auto");
     await page.waitForSelector('#stage[data-mode="random"]', {
       timeout: 45000,
@@ -159,6 +160,16 @@ try {
       await click("#cast button:nth-child(" + (i + 1) + ")");
     };
     await click("#settings");
+    for (const [preset, scale, orientation] of [
+      ["theatre", "70", "wall"],
+      ["tree", "105", "floor"],
+      ["room", "165", "floor"],
+    ]) {
+      await page.selectOption("#preset", preset);
+      assert.equal(await page.inputValue("#scale"), scale);
+      assert.equal(await page.inputValue("#orientation"), orientation);
+    }
+    await page.selectOption("#orientation", "wall");
     await page.locator("#scale").press("End");
     await click("#close");
     await page.evaluate(() => drawTarget("right"));
