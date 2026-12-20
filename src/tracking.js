@@ -1,5 +1,34 @@
-import { Controller } from "mind-ar/dist/mindar-image.prod.js";
+import { Compiler, Controller } from "mind-ar/dist/mindar-image.prod.js";
 import { Matrix4 } from "three";
+
+// The standard marker always has index zero. Decode only on explicit import.
+export function readPack(bytes) {
+  const targets = new Compiler().importData(bytes);
+  if (
+    targets.length !== 3 ||
+    targets.some(
+      (t) =>
+        ![t.targetImage.width, t.targetImage.height].every(
+          (v) => Number.isInteger(v) && v >= 100 && v <= 4096,
+        ) ||
+        !Array.isArray(t.matchingData) ||
+        !t.matchingData.length ||
+        t.trackingData?.length !== 2 ||
+        t.trackingData.some(
+          (l) => !l.points?.length || l.data?.length !== l.width * l.height,
+        ),
+    )
+  )
+    throw Error("Invalid marker set");
+  return targets;
+}
+
+function combine(data, photos) {
+  if (!photos) return data;
+  const compiler = new Compiler();
+  compiler.importData(data).push(...photos);
+  return compiler.exportData();
+}
 
 // MindAR's image anchor uses the marker width as the world unit.
 export async function connect(session, video, anchor, onVisible) {
@@ -11,27 +40,38 @@ export async function connect(session, video, anchor, onVisible) {
   session.abort.signal.throwIfAborted();
   video.width = video.videoWidth;
   video.height = video.videoHeight;
-  const center = new Matrix4();
+  let active = -1;
   const controller = (session.controller = new Controller({
     inputWidth: video.videoWidth,
     inputHeight: video.videoHeight,
     maxTrack: 1,
     warmupTolerance: 2,
     missTolerance: 4,
-    onUpdate({ type, worldMatrix }) {
+    onUpdate({ type, targetIndex, worldMatrix }) {
       if (type !== "updateMatrix" || session.abort.signal.aborted) return;
-      if (worldMatrix) {
-        anchor.matrix.fromArray(worldMatrix).multiply(center);
-        anchor.matrixWorldNeedsUpdate = true;
+      if (!worldMatrix) {
+        if (active === targetIndex) {
+          active = -1;
+          onVisible(false);
+        }
+        return;
       }
-      if (anchor.visible !== Boolean(worldMatrix))
-        onVisible(Boolean(worldMatrix));
+      // During missTolerance MindAR still emits the previous pose.
+      if (controller.trackingStates[targetIndex]?.isTracking === false) return;
+      anchor.matrix.fromArray(worldMatrix).multiply(centers[targetIndex]);
+      anchor.matrixWorldNeedsUpdate = true;
+      if (active !== targetIndex) {
+        active = targetIndex;
+        onVisible(true, targetIndex);
+      }
     },
   }));
-  const {
-    dimensions: [[w, h]],
-  } = controller.addImageTargetsFromBuffer(data);
-  center.makeScale(w, w, w).setPosition(w / 2, h / 2, 0);
+  const { dimensions } = controller.addImageTargetsFromBuffer(
+    combine(data, session.photos),
+  );
+  const centers = dimensions.map(([w, h]) =>
+    new Matrix4().makeScale(w, w, w).setPosition(w / 2, h / 2, 0),
+  );
   await controller.dummyRun(video);
   session.abort.signal.throwIfAborted();
   controller.processVideo(video);

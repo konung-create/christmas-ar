@@ -392,3 +392,20 @@ output:not([hidden]) {
     max-height: calc(100dvh - 16px);
   }
 }
+.local {
+  padding: 12px 14px;
+  border: 1px solid #ffdc883b;
+  background: #193449;
+  border-radius: 17px;
+}
+.local strong {
+  color: var(--gold);
+}
+.local p {
+  margin: 6px 0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.local button:disabled {
+  opacity: 0.55;
+}

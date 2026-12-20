@@ -1,3 +1,4 @@
+import { scenes } from "./show.js";
 import { portalDetail } from "./north.js";
 import { createFraming } from "./framing.js";
 import * as T from "three";
@@ -356,6 +357,7 @@ export function createModel() {
       0,
     );
     clock.root.rotation.y = 0.19 * mix;
+    halo.material.color.setHex(scenes[story.target].color);
     halo.position.x = clock.root.position.x;
     shine.position.set(0.428 * sin(t * 0.79), 0.428 * cos(t * 0.79), 0.115);
     shine.material.opacity = 0.72 + 0.27 * sin(t * 3);
@@ -489,6 +491,28 @@ export function createModel() {
         const u = (t * 0.88 + Math.floor(i / 14) * 0.337) % 1;
         x = 0.34 * sin(9 * Math.floor(i / 14)) + 0.28 * u * sin(i * 6.7);
         y = 0.279 + 0.28 * u * cos(i * 6.7) - 0.18 * u * u;
+      }
+      // Keep the scene signature behind the foreground character.
+      if (story.target && mode === "intro" && i % 2 === 0) {
+        const u = i / profile.sparks,
+          angle = 2 * PI * u;
+        if (story.target === 1) {
+          // A pentagram traced continuously between five tips.
+          const step = (u * 5 + t * 0.6) % 5;
+          const a = (Math.floor(step) * 4 * PI) / 5,
+            b = a + (4 * PI) / 5;
+          const f = step % 1;
+          x = 0.51 * ((1 - f) * sin(a) + f * sin(b));
+          y = 0.04 + 0.51 * ((1 - f) * cos(a) + f * cos(b));
+        } else if (story.target === 2) {
+          x = 0.19 + 0.3 * cos(angle * 2 + t * 2);
+          y = -0.4 + 0.91 * ((u + t * 0.19) % 1);
+        } else {
+          const tick = (Math.floor(u * 12) * PI) / 6;
+          x = clock.root.position.x + 0.27 * sin(tick);
+          y = clock.root.position.y + 0.27 * cos(tick);
+        }
+        z = -0.02;
       }
       stars.setXYZ(i, x, y, z);
     }

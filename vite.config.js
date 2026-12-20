@@ -1,4 +1,4 @@
-import { readFileSync, copyFileSync } from "node:fs";
+import { readFileSync, copyFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 const { version } = JSON.parse(readFileSync("package.json", "utf8"));
 export default {
@@ -8,6 +8,16 @@ export default {
   plugins: [
     {
       name: "release-entry",
+      buildStart() {
+        for (const name of readdirSync("public", { recursive: true })) {
+          if (
+            name !== "targets.mind" &&
+            /\.(mind|png|jpe?g|webp|heic)$/i.test(name) &&
+            name !== "marker.png"
+          )
+            throw Error("Unexpected image or target in public/");
+        }
+      },
       transformIndexHtml(html) {
         return html.replaceAll("__RELEASE__", version);
       },

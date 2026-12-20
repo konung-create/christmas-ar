@@ -75,7 +75,7 @@ const dateFormat = new Intl.DateTimeFormat("ru", {
   day: "numeric",
   month: "long",
 });
-import { Story, Midnight, levels, cast, effects } from "./show.js";
+import { Story, Midnight, scenes, levels, cast, effects } from "./show.js";
 
 const labels = [...cast, ...effects];
 const story = new Story(),
@@ -155,6 +155,43 @@ labels.forEach((name, id) => {
   button.onclick = () => run(id);
   $(id < cast.length ? "#cast" : "#effects").append(button);
 });
+let photos = null;
+const file = $("#pack"),
+  localState = $("#localState");
+function lockPack(locked) {
+  $("#packHint").hidden = !locked;
+  $("#choose").disabled = $("#forget").disabled = locked;
+}
+$("#choose").onclick = () => file.click();
+$("#forget").onclick = () => {
+  photos = null;
+  $("#forget").hidden = true;
+  localState.textContent = "Пакет отключён. Работает печатный маркер.";
+};
+file.onchange = async () => {
+  const selected = file.files[0];
+  file.value = "";
+  if (!selected || session) return;
+  lockPack(true);
+  $("#toggle").disabled = true;
+  localState.textContent = "Проверка файла…";
+  try {
+    if (!/\.mind$/i.test(selected.name) || selected.size > 8388608)
+      throw Error("File format");
+    const { readPack } = await import("./tracking.js");
+    photos = readPack(await selected.arrayBuffer());
+    $("#forget").hidden = false;
+    localState.textContent =
+      "Включены звезда, игрушка, часы и печатный маркер.";
+  } catch {
+    localState.textContent =
+      "Нужен winter-home.mind. " +
+      (photos ? "Сохранён прежний пакет." : "Работает печатный маркер.");
+  } finally {
+    lockPack(!!session);
+    $("#toggle").disabled = false;
+  }
+};
 const quality = new Quality();
 const settingKeys = ["preset", "level", "scale", "orientation", "sound"];
 function settings() {
@@ -244,22 +281,35 @@ function resize() {
   }
   camera.updateProjectionMatrix();
 }
-function visible(found) {
+function visible(found, index = 0) {
   anchor.visible = found;
   if (!found && musicWanted) {
     playId++;
     music.pause();
   }
   if (found) {
-    if (session?.pending) {
-      story.reset(true);
-      session.pending = false;
+    const changed = session.target !== undefined && session.target !== index;
+    if (changed) {
+      silence();
+      model.clear();
     }
+    if (session.pending || changed) story.reset(true, index);
+    else story.target = index;
+    session.pending = false;
+    session.target = index;
+    stage.dataset.target = String(index);
     if (musicWanted) playMusic(false);
     else if (story.mode === "party" && story.age === 0 && $("#sound").checked)
       playMusic();
   }
-  status.textContent = found ? "Маркер распознан" : "Наведите камеру на маркер";
+  status.textContent = found
+    ? "Маркер распознан"
+    : photos
+      ? "Найдите звезду, игрушку, часы или маркер"
+      : "Наведите камеру на маркер";
+  if (found && index)
+    status.textContent =
+      scenes[index].title + " · " + (story.name || "распознано");
   stage.dataset.tracking = found ? "found" : "search";
   stage.dispatchEvent(new CustomEvent(found ? "targetfound" : "targetlost"));
 }
@@ -268,12 +318,14 @@ function release(stream) {
 }
 function stop(message = "Часы без камеры") {
   silence();
-  story.reset(false);
+  story.reset(false, 0);
   model.clear();
   panel(null);
   quality.reset(+$("#level").value);
   const old = session;
   session = null;
+  lockPack(false);
+  delete stage.dataset.target;
   old?.abort.abort();
   release(old?.stream);
   video.srcObject = null;
@@ -296,7 +348,12 @@ async function start() {
   panel(null);
   story.reset(false);
   quality.reset(+$("#level").value);
-  const current = (session = { pending: true, abort: new AbortController() });
+  lockPack(true);
+  const current = (session = {
+    photos,
+    pending: true,
+    abort: new AbortController(),
+  });
   document.body.classList.add("ar");
   $("#toggle span").textContent = "Остановить камеру";
   status.textContent = "Разрешите доступ к камере";
@@ -379,7 +436,8 @@ renderer.setAnimationLoop((t) => {
     const prev = story.mode;
     story.advance(dt);
     if (prev === "party" && story.mode !== "party") silence();
-    const floor = !!session && $("#orientation").value === "floor";
+    const floor =
+      !!session && !story.target && $("#orientation").value === "floor";
     if (session && quality.sample(dt)) resize();
     const scale = session ? $("#scale").value / 100 : 1;
     model.update(
@@ -399,7 +457,10 @@ renderer.setAnimationLoop((t) => {
         : session
           ? "Маркер распознан"
           : "Часы без камеры";
-      if (status.textContent !== msg) status.textContent = msg;
+      const line = story.target
+        ? scenes[story.target].title + " · " + (label ? msg : "распознано")
+        : msg;
+      if (status.textContent !== line) status.textContent = line;
     }
     if (stage.dataset.mode !== story.mode) stage.dataset.mode = story.mode;
   }
@@ -430,7 +491,13 @@ renderer.setAnimationLoop((t) => {
         Math.round((1000 * frames) / (t - stamp)) +
         " FPS · " +
         now.toLocaleTimeString("ru"),
-      "Маркер: " + tracking + " " + video.videoWidth + "×" + video.videoHeight,
+      scenes[story.target].title +
+        ": " +
+        tracking +
+        " " +
+        video.videoWidth +
+        "×" +
+        video.videoHeight,
       "Сценарий: " +
         engine +
         " " +

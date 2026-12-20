@@ -1,6 +1,9 @@
 node_modules/
 dist/
 *.log
+*-target.png
+*.mind
+!/public/targets.mind
 .env*
 .DS_Store
 
