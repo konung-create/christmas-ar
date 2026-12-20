@@ -60,19 +60,19 @@
           <h2>Параметры</h2>
           <div class="local">
             <strong>Домашние сцены</strong>
-            <p id="localState" role="status">
-              Работает печатный маркер. Добавьте файл .mind до запуска камеры.
-            </p>
+            <label
+              >Встроенные предметы<input type="checkbox" id="builtin" checked
+            /></label>
+            <p id="homeState" role="status">Загрузка домашних сцен…</p>
+            <p id="localState" role="status">Можно добавить ещё три цели.</p>
             <input id="pack" type="file" hidden />
-            <button id="choose">Импорт .mind</button>
+            <button id="choose">Добавить .mind</button>
             <p id="packHint" hidden>
               Остановите камеру для смены пакета. Положение листа применяется
               только к печатному маркеру.
             </p>
-            <button id="forget" hidden>Отключить</button>
-            <p>
-              Только в памяти вкладки до перезагрузки. Без отправки на сервер.
-            </p>
+            <button id="forget" hidden>Убрать свой пакет</button>
+            <p>Свой пакет хранится только в памяти вкладки до перезагрузки.</p>
           </div>
           <label
             >Мир<select id="preset">

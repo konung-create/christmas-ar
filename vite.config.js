@@ -12,6 +12,7 @@ export default {
         for (const name of readdirSync("public", { recursive: true })) {
           if (
             name !== "targets.mind" &&
+            name !== "winter-home.mind" &&
             /\.(mind|png|jpe?g|webp|heic)$/i.test(name) &&
             name !== "marker.png"
           )

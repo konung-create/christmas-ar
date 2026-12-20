@@ -1,7 +1,7 @@
 import { Compiler, Controller } from "mind-ar/dist/mindar-image.prod.js";
 import { Matrix4 } from "three";
 
-// The standard marker always has index zero. Decode only on explicit import.
+// The standard marker always has index zero. Each additional group follows the same three-scene order.
 export function readPack(bytes) {
   const targets = new Compiler().importData(bytes);
   if (
@@ -24,7 +24,7 @@ export function readPack(bytes) {
 }
 
 function combine(data, photos) {
-  if (!photos) return data;
+  if (!photos?.length) return data;
   const compiler = new Compiler();
   compiler.importData(data).push(...photos);
   return compiler.exportData();

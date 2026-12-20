@@ -83,7 +83,7 @@ try {
     await page.waitForTimeout(2950);
     await check(cast[0], "beforeRight");
   } else {
-    assert.equal(await page.innerText("#version"), "v0.4.0");
+    assert.equal(await page.innerText("#version"), "v0.4.1");
     for (const name of cast) await check(name, "auto");
     await page.waitForSelector('#stage[data-mode="random"]', {
       timeout: 45000,

@@ -4,6 +4,7 @@ dist/
 *-target.png
 *.mind
 !/public/targets.mind
+!/public/winter-home.mind
 .env*
 .DS_Store
 

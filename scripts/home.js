@@ -34,13 +34,30 @@ try {
   });
   await syntheticCamera(p);
   await p.addInitScript(observe);
-  await p.goto(url + "v0.4.0.html");
-  await p.click("#settings");
-  await p.setInputFiles("#pack", "public/targets.mind");
-  await p.waitForSelector("#localState:text('Нужен')");
-  await p.setInputFiles("#pack", pack);
-  await p.waitForSelector("#localState:text('Включены')", { timeout: 5000 });
-  await p.click("#close");
+  let count = 0;
+  p.on("request", (r) => {
+    if (r.url().includes("winter-home.mind")) count++;
+  });
+  await p.goto(url + "v0.4.1.html");
+  await p.waitForFunction(() =>
+    document.querySelector("#homeState").textContent.includes("Готовы"),
+  );
+  assert.equal(count, 1);
+  await p.reload();
+  await p.waitForFunction(() =>
+    document.querySelector("#homeState").textContent.includes("Готовы"),
+  );
+  assert.equal(count, 1);
+  console.log("Warm cache without another request");
+  if (pack) {
+    await p.click("#settings");
+    await p.setInputFiles("#pack", "public/targets.mind");
+    await p.waitForSelector("#localState:text('Нужен')");
+    await p.setInputFiles("#pack", pack);
+    await p.waitForSelector("#localState:text('Включены')", { timeout: 5000 });
+    await p.uncheck("#builtin");
+    await p.click("#close");
+  }
   await p.click("#toggle");
   await p.waitForFunction(() => window.drawTarget);
   await p.evaluate(async (inputs) => {
@@ -87,10 +104,10 @@ try {
   await p.click("#toggle");
   assert.equal(await p.evaluate(() => track.readyState), "ended");
   await p.click("#settings");
-  await p.click("#forget");
+  if (pack) await p.click("#forget");
   assert.ok(await p.isHidden("#forget"));
   assert.deepEqual(errors, []);
-  console.log("Private scenes passed");
+  console.log("Automatic and local scenes passed");
 } finally {
   await b.close();
   await server.close();

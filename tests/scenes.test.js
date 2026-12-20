@@ -27,14 +27,14 @@ for (const [index, title] of scenes.map((s) => s.title).entries()) {
     assert.equal(s.target, 0);
   });
 }
-test("Only standard image and marker are distributed", () => {
+test("Only approved image and two target packages are distributed", () => {
   assert.deepEqual(
     readdirSync("public", { recursive: true })
       .filter((n) => /\.(mind|png|jpg|webp)$/i.test(n))
       .sort(),
-    ["marker.png", "targets.mind"],
+    ["marker.png", "targets.mind", "winter-home.mind"],
   );
-  for (const v of ["0.2.1", "0.3.0"]) {
+  for (const v of ["0.2.1", "0.3.0", "0.4.0"]) {
     const html = readFileSync("public/v" + v + ".html", "utf8");
     assert.ok(html.includes("v" + v));
     for (const [, asset] of html.matchAll(/"\.\/(assets\/[^"]+)"/g))

@@ -1,3 +1,4 @@
+import { loadHome } from "./home-pack.js";
 import { Quality, presets } from "./quality.js";
 import * as T from "three";
 import { createModel } from "./model.js";
@@ -155,18 +156,37 @@ labels.forEach((name, id) => {
   button.onclick = () => run(id);
   $(id < cast.length ? "#cast" : "#effects").append(button);
 });
+const builtin = $("#builtin"),
+  homeState = $("#homeState");
+let homeRequest, homeTargets;
+function preload() {
+  homeState.textContent = "Загрузка домашних сцен…";
+  homeRequest = loadHome()
+    .then((bytes) => {
+      homeState.textContent = "Готовы звезда, игрушка, часы и печатный маркер.";
+      return bytes;
+    })
+    .catch(() => {
+      homeState.textContent =
+        "Пакет недоступен. Повтор при следующем запуске камеры.";
+      homeRequest = null;
+      return null;
+    });
+  return homeRequest;
+}
+preload();
 let photos = null;
 const file = $("#pack"),
   localState = $("#localState");
 function lockPack(locked) {
   $("#packHint").hidden = !locked;
-  $("#choose").disabled = $("#forget").disabled = locked;
+  builtin.disabled = $("#choose").disabled = $("#forget").disabled = locked;
 }
 $("#choose").onclick = () => file.click();
 $("#forget").onclick = () => {
   photos = null;
   $("#forget").hidden = true;
-  localState.textContent = "Пакет отключён. Работает печатный маркер.";
+  localState.textContent = "Свой пакет отключён.";
 };
 file.onchange = async () => {
   const selected = file.files[0];
@@ -181,12 +201,11 @@ file.onchange = async () => {
     const { readPack } = await import("./tracking.js");
     photos = readPack(await selected.arrayBuffer());
     $("#forget").hidden = false;
-    localState.textContent =
-      "Включены звезда, игрушка, часы и печатный маркер.";
+    localState.textContent = "Включены три дополнительные цели.";
   } catch {
     localState.textContent =
-      "Нужен winter-home.mind. " +
-      (photos ? "Сохранён прежний пакет." : "Работает печатный маркер.");
+      "Нужен .mind с тремя целями. " +
+      (photos ? "Сохранён прежний пакет." : "Свой пакет не добавлен.");
   } finally {
     lockPack(!!session);
     $("#toggle").disabled = false;
@@ -281,14 +300,15 @@ function resize() {
   }
   camera.updateProjectionMatrix();
 }
-function visible(found, index = 0) {
+function visible(found, target = 0) {
+  const index = target ? 1 + ((target - 1) % 3) : 0;
   anchor.visible = found;
   if (!found && musicWanted) {
     playId++;
     music.pause();
   }
   if (found) {
-    const changed = session.target !== undefined && session.target !== index;
+    const changed = session.target !== undefined && session.target !== target;
     if (changed) {
       silence();
       model.clear();
@@ -296,17 +316,19 @@ function visible(found, index = 0) {
     if (session.pending || changed) story.reset(true, index);
     else story.target = index;
     session.pending = false;
-    session.target = index;
-    stage.dataset.target = String(index);
+    session.target = target;
+    stage.dataset.target = String(target);
     if (musicWanted) playMusic(false);
     else if (story.mode === "party" && story.age === 0 && $("#sound").checked)
       playMusic();
   }
   status.textContent = found
     ? "Маркер распознан"
-    : photos
+    : session.photos.length
       ? "Найдите звезду, игрушку, часы или маркер"
-      : "Наведите камеру на маркер";
+      : builtin.checked
+        ? "Нет пакета · наведите на печатный маркер"
+        : "Наведите камеру на маркер";
   if (found && index)
     status.textContent =
       scenes[index].title + " · " + (story.name || "распознано");
@@ -350,7 +372,7 @@ async function start() {
   quality.reset(+$("#level").value);
   lockPack(true);
   const current = (session = {
-    photos,
+    photos: [],
     pending: true,
     abort: new AbortController(),
   });
@@ -377,7 +399,17 @@ async function start() {
     };
     status.textContent = "Подготовка распознавания…";
     await video.play();
-    const { connect } = await import("./tracking.js");
+    const { connect, readPack } = await import("./tracking.js");
+    if (current !== session) return;
+    if (builtin.checked) {
+      const bytes = await (homeRequest ?? preload());
+      if (current !== session) return;
+      if (bytes) {
+        homeTargets ??= readPack(bytes);
+        current.photos.push(...homeTargets);
+      }
+    }
+    if (photos) current.photos.push(...photos);
     if (current !== session) return;
     await connect(current, video, anchor, visible);
     if (current !== session) return;

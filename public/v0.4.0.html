@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#061423" />
+    <title>Christmas AR · IURLES Technology</title>
+    <script type="module" crossorigin src="./assets/index-3U1d5DpG.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Dyw8mpFe.css">
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        ✳ <strong>IURLES</strong> <small>TECHNOLOGY</small
+        ><b id="version">v0.4.0</b>
+      </div>
+      <button id="diag" aria-pressed="false" aria-label="Диагностика">
+        FPS
+      </button>
+      <button id="settings" aria-label="Настройки" aria-expanded="false">
+        Параметры
+      </button>
+    </header>
+    <main>
+      <section id="title">
+        <h1>Christmas <i>AR</i></h1>
+        <div id="date"></div>
+      </section>
+      <div id="stage"><video muted playsinline></video></div>
+      <output hidden></output>
+      <button id="force" hidden>Тест · Дед Мороз</button>
+      <footer>
+        <div id="status" role="status">Часы без камеры</div>
+        <nav>
+          <button id="magic" aria-expanded="false">✧ Сказка</button>
+          <button id="party">✴ Праздник</button>
+        </nav>
+        <button id="toggle">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <path d="M3 6H7L9 3H15L17 6H21V20H3Z" />
+            <circle cx="12" cy="13" r="4" /></svg
+          ><span>Включить камеру</span>
+        </button>
+        <a href="./print.html" target="_blank" rel="noopener"
+          >Маркер для печати ↗</a
+        >
+      </footer>
+      <aside id="panel" hidden>
+        <button id="close" aria-label="Закрыть">×</button>
+        <section id="options">
+          <h2>Параметры</h2>
+          <div class="local">
+            <strong>Домашние сцены</strong>
+            <p id="localState" role="status">
+              Работает печатный маркер. Добавьте файл .mind до запуска камеры.
+            </p>
+            <input id="pack" type="file" hidden />
+            <button id="choose">Импорт .mind</button>
+            <p id="packHint" hidden>
+              Остановите камеру для смены пакета. Положение листа применяется
+              только к печатному маркеру.
+            </p>
+            <button id="forget" hidden>Отключить</button>
+            <p>
+              Только в памяти вкладки до перезагрузки. Без отправки на сервер.
+            </p>
+          </div>
+          <label
+            >Мир<select id="preset">
+              <option value="theatre">Сказочный театр</option>
+              <option value="tree">Под ёлкой</option>
+              <option value="room">Сказка в квартире</option>
+              <option value="custom" selected>Свой масштаб</option>
+            </select></label
+          >
+          <label
+            >Маркер<select id="orientation">
+              <option value="wall">Вертикально</option>
+              <option value="floor">Горизонтально</option>
+            </select></label
+          >
+          <p id="tip">Направьте камеру на весь квадрат.</p>
+          <label>Масштаб мира <b id="percent">100%</b></label
+          ><input
+            id="scale"
+            type="range"
+            min="50"
+            max="170"
+            value="100"
+            step="5"
+            aria-label="Масштаб мира"
+          />
+          <label
+            >Графика<select id="level">
+              <option value="0">Низкая</option>
+              <option value="1" selected>Средняя</option>
+              <option value="2">Высокая</option>
+            </select></label
+          >
+          <label
+            >Музыка шоу и полуночи<input id="sound" type="checkbox" checked
+          /></label>
+          <p>Э. Григ · В пещере горного короля</p>
+          <button id="music">▶ Слушать</button>
+          <a href="./licenses.txt" target="_blank" rel="noopener"
+            >Лицензии · 0.4.0</a
+          >
+        </section>
+        <section id="book">
+          <h2>Сказка</h2>
+          <div id="cast"></div>
+          <h3>Волшебство</h3>
+          <div id="effects"></div>
+          <button id="intro">С начала</button>
+          <button id="quiet">Только часы</button>
+        </section>
+      </aside>
+    </main>
+    <script>
+      window.reportFault = function (message) {
+        const text = String(message).slice(0, 160);
+        window.lastFault = text;
+        const out = document.querySelector("output");
+        out.hidden = false;
+        out.textContent = "v0.4.0 · Ошибка: " + text;
+        document.querySelector("#diag").setAttribute("aria-pressed", "true");
+        document.querySelector("#force").hidden = false;
+      };
+      window.addEventListener("error", function (e) {
+        window.reportFault(e.message || "Ошибка загрузки приложения");
+      });
+      window.addEventListener("unhandledrejection", function (e) {
+        window.reportFault(e.reason?.message || e.reason);
+      });
+    </script>
+  </body>
+</html>
