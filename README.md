@@ -1,8 +1,12 @@
-# IURLES Technology · Christmas AR 0.2.0
+# IURLES Technology · Christmas AR 0.2.1
 
-[Открыть на телефоне](https://konung-create.github.io/christmas-ar/) · [Маркер PNG](https://konung-create.github.io/christmas-ar/marker.png) · [Печать на A4](https://konung-create.github.io/christmas-ar/print.html)
+[Открыть на телефоне](https://konung-create.github.io/christmas-ar/v0.2.1.html) · [Маркер PNG](https://konung-create.github.io/christmas-ar/marker.png) · [Печать на A4](https://konung-create.github.io/christmas-ar/print.html)
 
 Для работы нужны Android с современным Chrome, WebGL и разрешение на камеру. Используется прежний маркер 0.1.0. Обработка одного изображения идёт на телефоне. ARCore, платные API и передача видеопотока на сервер не используются.
+
+## Проверка 0.2.1
+
+Вверху должно быть видно v0.2.1. Используйте ссылку с именем версии, чтобы обойти сохранённую главную страницу. Если персонажей нет, нажмите FPS → Тест · Дед Мороз. Принудительный показ остаётся активным до выбора другого сценария или остановки камеры. «Сказка → С начала» возвращает вступление. При тесном кадрировании заданный масштаб ограничивается видимой областью. Фактический масштаб указан в диагностике.
 
 ## Под ёлкой
 
@@ -54,6 +58,7 @@ MindAR 1.2.5, Three.js 0.160.0, Vite 6.4.6 и Playwright Core 1.56.1 закре�
 npx playwright-core install chromium --only-shell
 npm run smoke
 npm run gallery
+npm run mobile
 ```
 
 Браузерный тест запускают после сборки. Для изменения цели отредактируйте scripts/art.js, выполните `npm run marker`, затем пересоберите приложение. Генератор создаёт PNG 1800×1800 и компилирует копию 900×900 в public/targets.mind. Храните оба файла вместе. После замены рисунка перепечатайте цель. Для обычной установки перекомпиляция не нужна.

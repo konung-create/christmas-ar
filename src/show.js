@@ -46,6 +46,13 @@ export class Story {
           ? Math.floor(this.random() * 4)
           : (accents[id] ?? -1);
   }
+  get name() {
+    return cast[this.id] ?? null;
+  }
+  force() {
+    this.set("test", 5);
+    this.duration = Infinity;
+  }
   party() {
     this.set("party", 0);
   }

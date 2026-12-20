@@ -15,6 +15,45 @@ const renderer = new T.WebGLRenderer({
   powerPreference: "low-power",
 });
 stage.append(renderer.domElement);
+const canvas = renderer.domElement;
+canvas.addEventListener("webglcontextlost", () =>
+  window.reportFault("Потерян контекст WebGL"),
+);
+renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+  window.reportFault(
+    "WebGL: " +
+      (gl.getProgramInfoLog(program) ||
+        gl.getShaderInfoLog(vertex) ||
+        gl.getShaderInfoLog(fragment) ||
+        "шейдер"),
+  );
+};
+const area = { left: -0.94, right: 0.94, bottom: -0.94, top: 0.94 };
+function viewport() {
+  const h = stage.clientHeight,
+    w = stage.clientWidth;
+  const wide = h <= 530;
+  area.right = wide
+    ? (2 * $("footer").getBoundingClientRect().left) / w - 1.02
+    : 0.94;
+  area.bottom = wide
+    ? -0.93
+    : (2 * ($("footer").getBoundingClientRect().height + 24)) / h - 1;
+  area.top = 1 - (2 * (info.hidden || wide ? 62 : Math.min(196, h * 0.28))) / h;
+}
+const modes = {
+  intro: "вступление",
+  manual: "вручную",
+  random: "случайно",
+  party: "шоу",
+  clock: "часы",
+  test: "тест",
+};
+$("#force").onclick = () => {
+  run("test");
+  model.clear();
+};
+
 const anchor = new T.Group(),
   model = createModel();
 scene.add(anchor, new T.HemisphereLight(0xfffaff, 0x95b5e1, 1.5));
@@ -80,7 +119,9 @@ function party() {
 }
 function run(action) {
   silence();
-  if (action === "party") party();
+  if (session) session.pending = false;
+  if (action === "test") story.force();
+  else if (action === "party") party();
   else if (action === "intro") story.reset(true);
   else if (action === "clock") story.reset(false);
   else story.call(action);
@@ -148,6 +189,7 @@ for (const key of settingKeys) {
 settings();
 
 function resize() {
+  viewport();
   const w = stage.clientWidth,
     h = stage.clientHeight;
   renderer.setPixelRatio(
@@ -196,6 +238,10 @@ function visible(found) {
     music.pause();
   }
   if (found) {
+    if (session?.pending) {
+      story.reset(true);
+      session.pending = false;
+    }
     if (musicWanted) playMusic(false);
     else if (story.mode === "party" && story.age === 0 && $("#sound").checked)
       playMusic();
@@ -234,8 +280,8 @@ async function start() {
     return stop("Для камеры нужен HTTPS или localhost");
   silence();
   panel(null);
-  story.reset(true);
-  const current = (session = { abort: new AbortController() });
+  story.reset(false);
+  const current = (session = { pending: true, abort: new AbortController() });
   document.body.classList.add("ar");
   $("#toggle span").textContent = "Остановить камеру";
   status.textContent = "Разрешите доступ к камере";
@@ -264,7 +310,7 @@ async function start() {
     await connect(current, video, anchor, visible);
     if (current !== session) return;
     resize();
-    visible(false);
+    if (!anchor.visible) visible(false);
   } catch (e) {
     if (session !== current) return;
     console.warn(e);
@@ -281,6 +327,8 @@ $("#toggle").onclick = () => (session ? stop() : start());
 diag.onclick = () => {
   info.hidden = !info.hidden;
   diag.setAttribute("aria-pressed", String(!info.hidden));
+  $("#force").hidden = info.hidden;
+  viewport();
   frames = 0;
   stamp = performance.now();
 };
@@ -318,7 +366,16 @@ renderer.setAnimationLoop((t) => {
     if (prev === "party" && story.mode !== "party") silence();
     const floor = !!session && $("#orientation").value === "floor";
     const scale = session ? $("#scale").value / 100 : 1;
-    model.update(now, story, +$("#level").value, floor, scale, dt);
+    model.update(
+      now,
+      story,
+      +$("#level").value,
+      floor,
+      scale,
+      dt,
+      session ? camera : null,
+      area,
+    );
     const label = labels[story.id];
     if (label || session || stage.dataset.mode !== "clock") {
       const msg = label
@@ -333,23 +390,43 @@ renderer.setAnimationLoop((t) => {
   renderer.render(scene, camera);
   if (info.hidden) return;
   frames++;
-  if (t - stamp >= 1000) {
-    info.textContent =
-      Math.round((1000 * frames) / (t - stamp)) +
-      " FPS · " +
-      stage.dataset.tracking +
-      " · " +
-      now.toLocaleTimeString("ru") +
-      "\nКамера " +
-      video.videoWidth +
-      "×" +
-      video.videoHeight +
-      " · " +
-      renderer.info.render.triangles +
-      " треуг. · " +
-      renderer.info.render.calls +
-      " выз.";
-    stamp = t;
+  if (t - stamp >= 500) {
+    let objects = 0,
+      meshes = 0;
+    scene.traverse(() => objects++);
+    model.character?.traverse((o) => {
+      if (o.isMesh) meshes++;
+    });
+    const tracking = {
+      off: "выкл",
+      loading: "запуск",
+      found: "найден",
+      search: "поиск",
+    }[stage.dataset.tracking];
+    const name = model.character?.name ?? "—";
+    const engine = session?.pending ? "ожидание" : modes[story.mode];
+    info.textContent = [
+      "v" +
+        __VERSION__ +
+        " · " +
+        Math.round((1000 * frames) / (t - stamp)) +
+        " FPS · " +
+        now.toLocaleTimeString("ru"),
+      "Маркер: " + tracking + " " + video.videoWidth + "×" + video.videoHeight,
+      "Сценарий: " +
+        engine +
+        " " +
+        (anchor.visible ? Math.floor(story.age) + "с" : "пауза"),
+      "Герой: " + name + " · " + meshes + " ч.",
+      "Объекты: " + objects + " · " + renderer.info.render.calls + " выз.",
+      "Масштаб: " +
+        Math.round(model.scale * 100) +
+        "% · " +
+        (renderer.capabilities.isWebGL2 ? "WebGL2" : "WebGL1"),
+      renderer.info.render.triangles + " треуг.",
+      "Ошибки: " + (window.lastFault || "нет"),
+    ].join("\n");
     frames = 0;
+    stamp = t;
   }
 });

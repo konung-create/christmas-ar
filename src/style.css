@@ -318,3 +318,61 @@ input[type="checkbox"] {
     max-height: calc(100dvh - 16px);
   }
 }
+
+#version {
+  font: 600 12px monospace;
+  letter-spacing: 0;
+}
+output {
+  top: 57px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  font: 11px/1.3 monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 7px;
+  max-height: 133px;
+  overflow: auto;
+  pointer-events: auto;
+}
+#force {
+  position: absolute;
+  z-index: 3;
+  top: 57px;
+  right: 9px;
+  font-size: 12px;
+  padding: 0 9px;
+  min-height: 38px;
+  border-color: var(--gold);
+  color: var(--gold);
+}
+output:not([hidden]) {
+  width: calc(100% - 150px);
+  max-width: 320px;
+}
+@media (max-width: 370px) {
+  .brand {
+    font-size: 0;
+    gap: 4px;
+  }
+  header {
+    left: 2%;
+    right: 2%;
+    gap: 4px;
+  }
+  header button {
+    padding: 0 9px;
+  }
+  .ar .brand {
+    padding: 6px;
+  }
+}
+@media (max-height: 530px) {
+  output:not([hidden]) {
+    left: auto;
+    right: 6px;
+    top: 97px;
+    width: 42%;
+    max-height: calc(100dvh - 260px);
+  }
+}

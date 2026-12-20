@@ -13,7 +13,8 @@
   <body>
     <header>
       <div class="brand">
-        ✳ <strong>IURLES</strong> <small>TECHNOLOGY</small>
+        ✳ <strong>IURLES</strong> <small>TECHNOLOGY</small
+        ><b id="version">v__RELEASE__</b>
       </div>
       <button id="diag" aria-pressed="false" aria-label="Диагностика">
         FPS
@@ -29,6 +30,7 @@
       </section>
       <div id="stage"><video muted playsinline></video></div>
       <output hidden></output>
+      <button id="force" hidden>Тест · Дед Мороз</button>
       <footer>
         <div id="status" role="status">Часы без камеры</div>
         <nav>
@@ -86,7 +88,7 @@
           <p>Э. Григ · В пещере горного короля</p>
           <button id="music">▶ Слушать</button>
           <a href="./licenses.txt" target="_blank" rel="noopener"
-            >Лицензии · 0.2.0</a
+            >Лицензии · __RELEASE__</a
           >
         </section>
         <section id="book">
@@ -99,6 +101,23 @@
         </section>
       </aside>
     </main>
+    <script>
+      window.reportFault = function (message) {
+        const text = String(message).slice(0, 160);
+        window.lastFault = text;
+        const out = document.querySelector("output");
+        out.hidden = false;
+        out.textContent = "v__RELEASE__ · Ошибка: " + text;
+        document.querySelector("#diag").setAttribute("aria-pressed", "true");
+        document.querySelector("#force").hidden = false;
+      };
+      window.addEventListener("error", function (e) {
+        window.reportFault(e.message || "Ошибка загрузки приложения");
+      });
+      window.addEventListener("unhandledrejection", function (e) {
+        window.reportFault(e.reason?.message || e.reason);
+      });
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

@@ -1,3 +1,4 @@
+import { createFraming } from "./framing.js";
 import * as T from "three";
 import { actor } from "./cast.js";
 import { studio, dispose } from "./sculpt.js";
@@ -226,6 +227,8 @@ export function createModel() {
   );
   aurora.frustumCulled = false;
   world.add(aurora);
+  const fit = createFraming();
+  let effective = 1;
   let current = null,
     lastId = -1,
     quality = -1,
@@ -235,7 +238,7 @@ export function createModel() {
     current = null;
     lastId = -1;
   }
-  function update(date, story, level, floor, scale, dt) {
+  function update(date, story, level, floor, scale, dt, camera, area) {
     const { time: t, id, fx, fade, mode } = story,
       profile = levels[level],
       festive = mode === "party";
@@ -244,11 +247,13 @@ export function createModel() {
     if (lastId !== id || level !== quality) {
       clear();
       quality = level;
-      lastId = id;
+
       if (hero) {
         current = actor(id, profile.segments);
+        current.root.name = story.name;
         world.add(current.root);
       }
+      lastId = id;
       snowGeo.setDrawRange(0, profile.snow);
       sparkGeo.setDrawRange(0, profile.sparks);
       // Positions are in marker widths, so compensate for scale in point size too.
@@ -260,8 +265,10 @@ export function createModel() {
       floor ? 0.065 : 0,
       floor ? 0.48 * scale : 0.16 * scale,
     );
+    effective = camera ? fit(world, camera, area, floor, scale) : scale;
     const target = hero || portal ? 1 : 0;
-    mix += (target - mix) * (1 - Math.exp(-dt * 5));
+    if (story.mode === "test") mix = 1;
+    else mix += (target - mix) * (1 - Math.exp(-dt * 5));
     clock.update(date);
     clock.root.scale.setScalar(0.91 - 0.385 * mix);
     clock.root.position.set(
@@ -299,20 +306,21 @@ export function createModel() {
             ? 0.071 * sin(t * 1.9)
             : 0.022 * sin(t));
       current.root.position.set(
-        x,
+        story.mode === "test" ? 0.195 : x,
         fly ? -0.243 + 0.086 * sin(t * 2) : -0.337,
-        0.133,
+        story.mode === "test" ? 0.18 : 0.133,
       );
       current.root.scale.setScalar(
         (id === 0 ? 0.545 : id === 2 ? 0.55 : fly ? 0.49 : 0.634) *
-          (0.015 + 0.985 * fade),
+          (story.mode === "test" ? 1 : 0.66 + 0.34 * fade),
       );
       current.root.rotation.y = -0.21 + 0.28 * sin(t * 1.62);
       current.pose(t);
     }
     // MindAR uses pixel units in its camera space. Scale particles to the actual anchor.
     const unit = root.parent?.matrix.elements;
-    const factor = scale * (unit ? Math.hypot(unit[0], unit[1], unit[2]) : 1);
+    const factor =
+      effective * (unit ? Math.hypot(unit[0], unit[1], unit[2]) : 1);
 
     const storm = fx === 3;
     flakes.material.size = (storm ? 0.033 : 0.024) * factor;
@@ -380,5 +388,15 @@ export function createModel() {
     }
     land.visible = mode !== "clock" || floor;
   }
-  return { root, update, clear };
+  return {
+    root,
+    update,
+    clear,
+    get character() {
+      return current?.root;
+    },
+    get scale() {
+      return effective;
+    },
+  };
 }
