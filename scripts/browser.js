@@ -10,7 +10,7 @@ let server;
 try {
   server = compile
     ? await createServer({ server: { host: "127.0.0.1" } })
-    : await preview({ preview: { host: "127.0.0.1" } });
+    : await preview({ base: "/christmas-ar/", preview: { host: "127.0.0.1" } });
   if (compile) await server.listen();
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.on("pageerror", (e) => console.error(e));

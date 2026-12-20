@@ -1,32 +1,70 @@
 name: Christmas AR Pages
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
-  pages: write
-  id-token: write
+
 concurrency:
   group: pages
   cancel-in-progress: false
+
 jobs:
-  publish:
+  build:
+    outputs:
+      size: ${{ steps.target.outputs.size }}
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - id: target
+        run: echo "size=$(wc -c < dist/targets.mind)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
       - id: deploy
         uses: actions/deploy-pages@v4
+      - name: Verify HTTPS and publish links
+        env:
+          TARGET_SIZE: ${{ needs.build.outputs.size }}
+          SITE: ${{ steps.deploy.outputs.page_url }}
+        shell: bash
+        run: |
+          set -eu
+          base="${SITE%/}/"
+          [[ "$base" == https://* ]]
+          for file in "" marker.png print.html targets.mind licenses.txt; do
+            curl --proto '=https' --fail --silent --show-error --location --retry 5 --retry-all-errors --max-time 30 "$base$file" -o check
+            test -s check
+            case "$file" in
+              "") grep -q 'Christmas AR' check ;;
+              targets.mind) test "$(wc -c < check)" -eq "$TARGET_SIZE" ;;
+              marker.png) file check | grep -q 'PNG image' ;;
+              print.html) grep -q 'marker.png' check ;;
+              licenses.txt) grep -q 'MIT License' check ;;
+            esac
+          done
+          printf '[Christmas AR](%s) · [PNG](%smarker.png) · [A4](%sprint.html)\n' "$base" "$base" "$base" >> "$GITHUB_STEP_SUMMARY"

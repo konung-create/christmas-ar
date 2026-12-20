@@ -3,3 +3,10 @@ dist/
 *.log
 .env*
 .DS_Store
+
+*.pem
+*.key
+*.pfx
+*.p12
+.idea/
+.vscode/

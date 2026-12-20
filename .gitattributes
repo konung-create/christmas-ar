@@ -1,0 +1,6 @@
+*.mind binary
+*.png binary
+*.js text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.yml text eol=lf

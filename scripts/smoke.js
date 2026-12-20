@@ -24,6 +24,8 @@ export async function run(page, url) {
       return stream;
     };
   });
+  assert.equal(new URL(url).pathname, "/christmas-ar/");
+  const target = page.waitForResponse(new URL("targets.mind", url).href, {timeout: 90000});
   await page.goto(url);
   const state = (value) =>
     page.waitForSelector('#stage[data-tracking="' + value + '"]', {
@@ -42,7 +44,8 @@ export async function run(page, url) {
   assert.equal(await page.isHidden("output"), true);
   await toggle();
   await state("found");
-  console.log("found");
+  assert.equal((await target).status(), 200);
+  console.log("found", (await target).url());
   if (process.env.PREVIEW_DIR)
     await page.screenshot({ path: process.env.PREVIEW_DIR + "/ar.png" });
   await page.evaluate(() => drawTarget(false));

@@ -127,7 +127,14 @@ OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
-## long
+## long, TensorFlow.js и mathjs · Apache License 2.0
+
+TensorFlow.js — Copyright 2017–2023 Google LLC, Copyright 2020, 2022 Google Inc.
+mathjs — Copyright Jos de Jong and contributors.
+Отдельные модули в сборке MindAR — Copyright 2022, 2023 CodeSmith LLC, MIT (полный текст MIT выше).
+Производственная сборка Vite объединяет и минифицирует модули.
+
+
 
 
                                  Apache License

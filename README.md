@@ -37,7 +37,11 @@ npm run smoke
 
 ## GitHub Pages
 
-Публикации нет. После отдельного согласования загрузите main в согласованный репозиторий. В Settings → Pages выберите GitHub Actions. В Actions вручную запустите Christmas AR Pages на main. Автоматического запуска при push нет. Включите Enforce HTTPS, когда настройка станет доступна, и проверьте адрес https://OWNER.github.io/christmas-ar/ и доступ к targets.mind. Vite использует относительную базу ./ для размещения в подкаталоге. См. [Vite](https://vite.dev/guide/static-deploy.html#github-pages) и [GitHub HTTPS](https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https).
+В GitHub Desktop выберите локальный репозиторий christmas-ar и ветку main. Для первого размещения используйте Publish repository в личном аккаунте и снимите Keep this code private. При дальнейших обновлениях отправляйте коммиты кнопкой Push origin.
+
+В GitHub → Settings → Pages → Build and deployment выберите GitHub Actions. Если первая отправка произошла до настройки Pages, запустите Actions → Christmas AR Pages → Run workflow → main. Проверьте Enforce HTTPS. При каждом push в main workflow устанавливает зависимости, проверяет стрелки, собирает dist и публикует его. В конце проверяет по HTTPS главную страницу, PNG, страницу печати, лицензии и размер targets.mind. Ссылки доступны в сводке успешного запуска.
+
+Vite использует относительную базу ./ для размещения в подкаталоге. Браузерный тест запускает сборку под /christmas-ar/ и проверяет ответ сервера для targets.mind. См. [GitHub Desktop](https://docs.github.com/en/desktop/adding-and-cloning-repositories/adding-an-existing-project-to-github-using-github-desktop) и [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
 
 ## Ограничения
 
