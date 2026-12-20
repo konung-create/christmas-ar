@@ -1,0 +1,92 @@
+export const cast = [
+  "Заяц",
+  "Снеговик",
+  "Избушка",
+  "Баба Яга",
+  "Снегурочка",
+  "Дед Мороз",
+];
+export const effects = ["Портал", "Северное сияние", "Звездопад", "Метель"];
+export const levels = [
+  { snow: 65, sparks: 22, segments: 10, pixels: 520000 },
+  { snow: 135, sparks: 46, segments: 14, pixels: 800000 },
+  { snow: 240, sparks: 92, segments: 20, pixels: 1250000 },
+];
+export const intro = [8, 8, 9, 9, 10, 11];
+const sequence = [0, 1, 2, 3, 4, 5, 7, 6, 0, 9, 2, 3, 8, 1, 4, 5, 7];
+const accents = [2, 3, 0, 2, 3, 1];
+export class Story {
+  constructor(random = Math.random) {
+    this.random = random;
+    this.reset(false);
+  }
+  reset(active) {
+    this.time = 0;
+    this.set(active ? "intro" : "clock", active ? 0 : -1);
+  }
+  set(mode, id, slot = 0) {
+    this.mode = mode;
+    this.id = id;
+    this.slot = slot;
+    this.age = 0;
+    this.duration =
+      mode === "clock"
+        ? Infinity
+        : mode === "intro"
+          ? intro[slot]
+          : mode === "party"
+            ? (intro[slot] ?? 9)
+            : mode === "random"
+              ? 8 + this.random() * 5
+              : 12;
+    this.fx =
+      id >= 6
+        ? id - 6
+        : mode === "random"
+          ? Math.floor(this.random() * 4)
+          : (accents[id] ?? -1);
+  }
+  party() {
+    this.set("party", 0);
+  }
+  call(id) {
+    this.set("manual", id);
+  }
+  next() {
+    if (
+      (this.mode === "intro" || this.mode === "party") &&
+      this.slot + 1 < (this.mode === "intro" ? 6 : sequence.length)
+    ) {
+      this.set(this.mode, sequence[this.slot + 1], this.slot + 1);
+    } else {
+      let id = Math.floor(this.random() * 9);
+      if (id >= this.id && this.id >= 0) id++;
+      this.set("random", id);
+    }
+  }
+  advance(dt) {
+    this.time += dt;
+    while (dt >= this.duration - this.age) {
+      dt -= this.duration - this.age;
+      this.next();
+    }
+    this.age += dt;
+  }
+  get fade() {
+    return Math.min(1, this.age * 1.6, (this.duration - this.age) * 1.6);
+  }
+}
+export class Midnight {
+  check(date) {
+    const day = date.toDateString();
+    const fire =
+      this.previous !== undefined &&
+      this.previous !== day &&
+      this.last !== day &&
+      date.getHours() === 0 &&
+      date.getMinutes() === 0;
+    this.previous = day;
+    if (fire) this.last = day;
+    return fire;
+  }
+}

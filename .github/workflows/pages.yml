@@ -56,12 +56,13 @@ jobs:
           set -eu
           base="${SITE%/}/"
           [[ "$base" == https://* ]]
-          for file in "" marker.png print.html targets.mind licenses.txt; do
+          for file in "" marker.png print.html targets.mind licenses.txt grieg.ogg; do
             curl --proto '=https' --fail --silent --show-error --location --retry 5 --retry-all-errors --max-time 30 "$base$file" -o check
             test -s check
             case "$file" in
               "") grep -q 'Christmas AR' check ;;
               targets.mind) test "$(wc -c < check)" -eq "$TARGET_SIZE" ;;
+              grieg.ogg) test "$(head -c 4 check)" = "OggS" ;;
               marker.png) file check | grep -q 'PNG image' ;;
               print.html) grep -q 'marker.png' check ;;
               licenses.txt) grep -q 'MIT License' check ;;

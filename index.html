@@ -6,15 +6,20 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <meta name="theme-color" content="#071e20" />
+    <meta name="theme-color" content="#061423" />
     <title>Christmas AR · IURLES Technology</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <header>
-      <div class="brand"><b>✳</b> IURLES <small>TECHNOLOGY</small></div>
+      <div class="brand">
+        ✳ <strong>IURLES</strong> <small>TECHNOLOGY</small>
+      </div>
       <button id="diag" aria-pressed="false" aria-label="Диагностика">
         FPS
+      </button>
+      <button id="settings" aria-label="Настройки" aria-expanded="false">
+        Параметры
       </button>
     </header>
     <main>
@@ -26,10 +31,14 @@
       <output hidden></output>
       <footer>
         <div id="status" role="status">Часы без камеры</div>
+        <nav>
+          <button id="magic" aria-expanded="false">✧ Сказка</button>
+          <button id="party">✴ Праздник</button>
+        </nav>
         <button id="toggle">
           <svg
-            width="23"
-            height="23"
+            width="22"
+            height="22"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -43,6 +52,52 @@
           >Маркер для печати ↗</a
         >
       </footer>
+      <aside id="panel" hidden>
+        <button id="close" aria-label="Закрыть">×</button>
+        <section id="options">
+          <h2>Параметры</h2>
+          <label
+            >Маркер<select id="orientation">
+              <option value="wall">Вертикально</option>
+              <option value="floor">Под ёлкой</option>
+            </select></label
+          >
+          <p id="tip">Направьте камеру на весь квадрат.</p>
+          <label>Масштаб мира <b id="percent">100%</b></label
+          ><input
+            id="scale"
+            type="range"
+            min="50"
+            max="170"
+            value="100"
+            step="5"
+            aria-label="Масштаб мира"
+          />
+          <label
+            >Графика<select id="level">
+              <option value="0">Низкая</option>
+              <option value="1" selected>Средняя</option>
+              <option value="2">Высокая</option>
+            </select></label
+          >
+          <label
+            >Музыка шоу и полуночи<input id="sound" type="checkbox" checked
+          /></label>
+          <p>Э. Григ · В пещере горного короля</p>
+          <button id="music">▶ Слушать</button>
+          <a href="./licenses.txt" target="_blank" rel="noopener"
+            >Лицензии · 0.2.0</a
+          >
+        </section>
+        <section id="book">
+          <h2>Сказка</h2>
+          <div id="cast"></div>
+          <h3>Волшебство</h3>
+          <div id="effects"></div>
+          <button id="intro">С начала</button>
+          <button id="quiet">Только часы</button>
+        </section>
+      </aside>
     </main>
     <script type="module" src="/src/main.js"></script>
   </body>
