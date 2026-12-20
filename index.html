@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#071e20" />
+    <title>Christmas AR · IURLES Technology</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand"><b>✳</b> IURLES <small>TECHNOLOGY</small></div>
+      <button id="diag" aria-pressed="false" aria-label="Диагностика">
+        FPS
+      </button>
+    </header>
+    <main>
+      <section id="title">
+        <h1>Christmas <i>AR</i></h1>
+        <div id="date"></div>
+      </section>
+      <div id="stage"><video muted playsinline></video></div>
+      <output hidden></output>
+      <footer>
+        <div id="status" role="status">Часы без камеры</div>
+        <button id="toggle">
+          <svg
+            width="23"
+            height="23"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <path d="M3 6H7L9 3H15L17 6H21V20H3Z" />
+            <circle cx="12" cy="13" r="4" /></svg
+          ><span>Включить камеру</span>
+        </button>
+        <a href="./print.html" target="_blank" rel="noopener"
+          >Маркер для печати ↗</a
+        >
+      </footer>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

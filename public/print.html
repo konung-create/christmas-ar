@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Christmas AR · Маркер</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 20mm;
+    }
+    body {
+      margin: 12vh auto;
+      text-align: center;
+      color: #102239;
+      font: 16px/1.6 system-ui;
+      padding: 0 12px;
+    }
+    img {
+      width: min(150mm, 95%);
+      height: auto;
+      margin: 8mm 0;
+    }
+    button {
+      background: #102239;
+      color: white;
+      border: 0;
+      border-radius: 20px;
+      padding: 12px 24px;
+    }
+    @media print {
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      button {
+        display: none;
+      }
+    }
+  </style>
+  <b>IURLES TECHNOLOGY · CHRISTMAS AR</b
+  ><br />
+  <img src="marker.png" alt="Зимний домик под луной" /><br />
+  Распечатайте на матовой бумаге A4 в масштабе 100 %. Сторона квадрата — 15
+  см.<br />Включите камеру в Christmas AR и наведите её на весь квадрат.
+  <p><button onclick="window.print()">Печать</button></p>
+</html>
