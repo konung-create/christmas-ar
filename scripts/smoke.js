@@ -11,7 +11,7 @@ export async function run(page, url) {
   const target = page.waitForResponse(new URL("targets.mind", url).href, {
     timeout: 90000,
   });
-  await page.goto(url);
+  await page.goto(url + "?classic");
   const state = (value) =>
     page.waitForSelector('#stage[data-tracking="' + value + '"]', {
       timeout: 90000,

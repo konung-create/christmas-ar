@@ -37,7 +37,7 @@ try {
   });
   await syntheticCamera(page);
   await page.addInitScript(observe);
-  await page.goto(url);
+  await page.goto(url + "?classic");
   const click = (sel) => page.locator(sel).tap();
   const target = (state) =>
     page.waitForSelector('#stage[data-tracking="' + state + '"]', {
@@ -83,7 +83,7 @@ try {
     await page.waitForTimeout(2950);
     await check(cast[0], "beforeRight");
   } else {
-    assert.equal(await page.innerText("#version"), "v0.4.1");
+    assert.equal(await page.innerText("#version"), "v0.5.0");
     for (const name of cast) await check(name, "auto");
     await page.waitForSelector('#stage[data-mode="random"]', {
       timeout: 45000,

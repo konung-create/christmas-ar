@@ -1,6 +1,7 @@
 import { loadHome } from "./home-pack.js";
 import { Quality, presets } from "./quality.js";
 import * as T from "three";
+import { createCinema } from "./cinema.js";
 import { createModel } from "./model.js";
 
 const $ = (s) => document.querySelector(s);
@@ -9,6 +10,14 @@ const video = $("video"),
   status = $("#status"),
   diag = $("#diag"),
   info = $("output");
+const cinema = !new URLSearchParams(location.search).has("classic");
+document.body.classList.toggle("cinematic", cinema);
+for (const id of ["film", "cinemaNav", "edition"]) $("#" + id).hidden = !cinema;
+$("#classicNav").hidden = cinema;
+$("#toCinema").hidden = cinema;
+$("#classic").onclick = () => (location.search = "?classic");
+$("#toCinema").onclick = () => (location.href = location.pathname);
+$("#browse").onclick = () => $("#clip").click();
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(42, 1, 0.01, 100);
 const renderer = new T.WebGLRenderer({
@@ -57,7 +66,18 @@ $("#force").onclick = () => {
 };
 
 const anchor = new T.Group(),
-  model = createModel();
+  model = cinema ? createCinema(video) : createModel();
+$("#voice").onclick = () => model.media.greet();
+$("#repeat").onclick = () => {
+  model.media.rewind();
+  model.clear();
+};
+if (cinema) {
+  $("#force").textContent = "Повтор сцены";
+  $("#force").onclick = () => model.clear();
+  $("#date").hidden = true;
+  $("#sound").closest("label").hidden = true;
+}
 scene.add(anchor, new T.HemisphereLight(0xfffaff, 0x95b5e1, 1.5));
 anchor.add(model.root);
 const key = new T.DirectionalLight(0xfff4dd, 1.86);
@@ -303,6 +323,7 @@ function resize() {
 function visible(found, target = 0) {
   const index = target ? 1 + ((target - 1) % 3) : 0;
   anchor.visible = found;
+  if (cinema && !found) model.media.pause();
   if (!found && musicWanted) {
     playId++;
     music.pause();
@@ -313,7 +334,7 @@ function visible(found, target = 0) {
       silence();
       model.clear();
     }
-    if (session.pending || changed) story.reset(true, index);
+    if (session.pending || changed) story.reset(!cinema, index);
     else story.target = index;
     session.pending = false;
     session.target = target;
@@ -361,6 +382,7 @@ function stop(message = "Часы без камеры") {
   stage.dataset.mode = "clock";
   status.textContent = message;
   $("#toggle span").textContent = "Включить камеру";
+  if (cinema && message === "Часы без камеры") status.textContent = model.label;
   resize();
 }
 async function start() {
@@ -370,6 +392,7 @@ async function start() {
   panel(null);
   story.reset(false);
   quality.reset(+$("#level").value);
+  if (cinema) model.clear();
   lockPack(true);
   const current = (session = {
     photos: [],
@@ -450,6 +473,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     silence();
     if (session) stop();
+    else if (cinema) model.media.pause();
   }
 });
 stop();
@@ -462,7 +486,12 @@ renderer.setAnimationLoop((t) => {
     day = now.toDateString();
     $("#date").textContent = dateFormat.format(now);
   }
-  if (midnight.check(now) && story.mode !== "party" && !document.hidden)
+  if (
+    !cinema &&
+    midnight.check(now) &&
+    story.mode !== "party" &&
+    !document.hidden
+  )
     party();
   if (anchor.visible && !document.hidden) {
     const prev = story.mode;
@@ -483,7 +512,10 @@ renderer.setAnimationLoop((t) => {
       area,
     );
     const label = labels[story.id];
-    if (label || session || stage.dataset.mode !== "clock") {
+    if (cinema) {
+      stage.dataset.mode = "cinematic";
+      if (status.textContent !== model.label) status.textContent = model.label;
+    } else if (label || session || stage.dataset.mode !== "clock") {
       const msg = label
         ? (story.mode === "party" ? "Праздник · " : "") + label
         : session
@@ -494,7 +526,8 @@ renderer.setAnimationLoop((t) => {
         : msg;
       if (status.textContent !== line) status.textContent = line;
     }
-    if (stage.dataset.mode !== story.mode) stage.dataset.mode = story.mode;
+    if (!cinema && stage.dataset.mode !== story.mode)
+      stage.dataset.mode = story.mode;
   }
   renderer.render(scene, camera);
   if (info.hidden) return;
@@ -515,7 +548,11 @@ renderer.setAnimationLoop((t) => {
     const name =
       (model.character?.name ?? "—") +
       (model.character?.userData.detail ? " GLB" : "");
-    const engine = session?.pending ? "ожидание" : modes[story.mode];
+    const engine = session?.pending
+      ? "ожидание"
+      : cinema
+        ? "кино"
+        : modes[story.mode];
     info.textContent = [
       "v" +
         __VERSION__ +

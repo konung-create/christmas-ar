@@ -33,7 +33,7 @@ try {
     if (response.url().endsWith(".glb") && response.ok())
       glbs.push(response.url());
   });
-  await page.goto(server.resolvedUrls.local[0]);
+  await page.goto(server.resolvedUrls.local[0] + "?classic");
   assert.equal(glbs.length, 0);
   await page.waitForSelector('#stage[data-mode="clock"]');
   await shot("dial");

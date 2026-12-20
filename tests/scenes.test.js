@@ -34,7 +34,7 @@ test("Only approved image and two target packages are distributed", () => {
       .sort(),
     ["marker.png", "targets.mind", "winter-home.mind"],
   );
-  for (const v of ["0.2.1", "0.3.0", "0.4.0"]) {
+  for (const v of ["0.2.1", "0.3.0", "0.4.0", "0.4.1"]) {
     const html = readFileSync("public/v" + v + ".html", "utf8");
     assert.ok(html.includes("v" + v));
     for (const [, asset] of html.matchAll(/"\.\/(assets\/[^"]+)"/g))

@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { observe } from "./observe.js";
 import { syntheticCamera } from "./camera.js";
 const [dir, pack] = process.argv.slice(2);
+const cine = process.env.CINEMA === "1";
 const images = await Promise.all(
   ["star", "ded-moroz", "clock"].map(async (n) =>
     (await readFile(join(dir, n + "-target.png"))).toString("base64"),
@@ -33,12 +34,19 @@ try {
     return route.abort();
   });
   await syntheticCamera(p);
-  await p.addInitScript(observe);
+  if (!cine) await p.addInitScript(observe);
+  if (cine)
+    await p.addInitScript(() => {
+      window.__THREE_DEVTOOLS__ = new EventTarget();
+      window.__THREE_DEVTOOLS__.addEventListener("observe", ({ detail }) => {
+        if (detail.isWebGLRenderer) window.cineRenderer = detail;
+      });
+    });
   let count = 0;
   p.on("request", (r) => {
     if (r.url().includes("winter-home.mind")) count++;
   });
-  await p.goto(url + "v0.4.1.html");
+  await p.goto(url + "v0.5.0.html" + (cine ? "" : "?classic"));
   await p.waitForFunction(() =>
     document.querySelector("#homeState").textContent.includes("Готовы"),
   );
@@ -86,6 +94,40 @@ try {
       { timeout: 35000 },
     );
     console.log("acquired", await p.innerText("#status"));
+    if (cine) {
+      await p.waitForFunction(
+        (text) => document.querySelector("#status").textContent.includes(text),
+        ["Дед Мороз", "Звезда", "Дед Мороз", "Часы"][i],
+      );
+      await p.waitForTimeout(i === 2 ? 3900 : 2300);
+      if (process.env.PREVIEW_DIR)
+        await p.screenshot({
+          path: process.env.PREVIEW_DIR + "/cinema" + i + ".png",
+          scale: "css",
+        });
+      const pixels = await p.evaluate(() => {
+        const img = document.createElement("canvas");
+        img.width = 180;
+        img.height = 400;
+        const g = img.getContext("2d");
+        const renderer = window.cineRenderer;
+        return new Promise((resolve) => {
+          const draw = renderer.render;
+          renderer.render = function (...args) {
+            draw.apply(this, args);
+            renderer.render = draw;
+            g.drawImage(this.domElement, 0, 0, 180, 400);
+            const d = g.getImageData(0, 0, 180, 400).data;
+            let visible = 0;
+            for (let j = 3; j < d.length; j += 4) if (d[j] > 42) visible++;
+            resolve(visible);
+          };
+        });
+      });
+      console.log("visible pixels", pixels);
+      assert.ok(pixels > 380);
+      continue;
+    }
     await p.waitForTimeout(900);
     await p.evaluate(() => {
       window.result = null;

@@ -56,7 +56,7 @@ jobs:
           set -eu
           base="${SITE%/}/"
           [[ "$base" == https://* ]]
-          for file in "" v0.2.1.html v0.3.0.html v0.4.0.html v0.4.1.html winter-home.mind models/arctic-hare.glb models/snowman.glb models/snowy-owl.glb marker.png print.html targets.mind licenses.txt grieg.ogg; do
+          for file in "" v0.2.1.html v0.3.0.html v0.4.0.html v0.4.1.html v0.5.0.html winter-home.mind models/arctic-hare.glb models/snowman.glb models/snowy-owl.glb marker.png print.html targets.mind licenses.txt grieg.ogg; do
             curl --proto '=https' --fail --silent --show-error --location --retry 5 --retry-all-errors --max-time 30 "$base$file" -o check
             test -s check
             case "$file" in
@@ -66,6 +66,7 @@ jobs:
               v0.4.0.html) grep -q "v0.4.0" check ;;
               v0.4.1.html) grep -q "v0.4.1" check ;;
               winter-home.mind) echo "886444dcfb8dd766dac9a64dec59ec37027b4c2cb9771a226db43006f34c03c4  check" | sha256sum -c - ;;
+              v0.5.0.html) grep -q "v0.5.0" check ;;
               *.glb) test "$(head -c 4 check)" = "glTF" ;;
               targets.mind) test "$(wc -c < check)" -eq "$TARGET_SIZE" ;;
               grieg.ogg) test "$(head -c 4 check)" = "OggS" ;;

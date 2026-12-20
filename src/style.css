@@ -409,3 +409,64 @@ output:not([hidden]) {
 .local button:disabled {
   opacity: 0.55;
 }
+.cinematic {
+  background: radial-gradient(
+    ellipse at 32% 46%,
+    #163649 0%,
+    #091727 50%,
+    #030813 86%
+  );
+}
+.cinematic h1 {
+  font-size: clamp(34px, 5.7vh, 62px);
+  letter-spacing: -0.03em;
+}
+#edition {
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  color: #ffe4ad;
+  text-transform: uppercase;
+}
+#cinemaNav button {
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 40px;
+}
+#classic {
+  color: var(--gold);
+}
+#film {
+  margin: 0 0 14px;
+  background: #102433;
+}
+#film select {
+  max-width: 70%;
+}
+#caption {
+  margin: 0 auto 8px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #05111cde;
+  color: white;
+  font-size: 14px;
+}
+.cinematic:not(.ar) #status {
+  color: #eddac1;
+  font: italic 17px Georgia;
+}
+.cinematic #toggle {
+  background: linear-gradient(112deg, #f3cb93, #fff0cf 53%, #e0b172);
+}
+@media (max-height: 710px) {
+  #edition {
+    font-size: 9px;
+  }
+}
+@media (max-height: 530px) {
+  #cinemaNav {
+    flex-wrap: wrap;
+  }
+  #cinemaNav button {
+    min-width: 76px;
+  }
+}

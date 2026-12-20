@@ -26,14 +26,21 @@
     <main>
       <section id="title">
         <h1>Christmas <i>AR</i></h1>
+        <div id="edition" hidden>Cinematic Edition</div>
         <div id="date"></div>
       </section>
       <div id="stage"><video muted playsinline></video></div>
       <output hidden></output>
       <button id="force" hidden>Тест · Дед Мороз</button>
       <footer>
+        <div id="caption" hidden></div>
         <div id="status" role="status">Часы без камеры</div>
-        <nav>
+        <nav id="cinemaNav" hidden>
+          <button id="voice">♪ Голос</button>
+          <button id="repeat">↻ Сначала</button>
+          <button id="classic">3D-классика</button>
+        </nav>
+        <nav id="classicNav">
           <button id="magic" aria-expanded="false">✧ Сказка</button>
           <button id="party">✴ Праздник</button>
         </nav>
@@ -58,6 +65,26 @@
         <button id="close" aria-label="Закрыть">×</button>
         <section id="options">
           <h2>Параметры</h2>
+          <button id="toCinema" hidden>Cinematic Edition</button>
+          <div class="local" id="film" hidden>
+            <strong>Дед Мороз · видео</strong>
+            <p id="clipState" role="status">
+              Статичный портрет · анимация света и кристалла
+            </p>
+            <label
+              >Фон<select id="keying">
+                <option value="green">Зелёный</option>
+                <option value="alpha">Прозрачный</option>
+              </select></label
+            >
+            <input id="clip" type="file" accept="video/webm,video/mp4" hidden />
+            <button id="browse">Выбрать видео</button>
+            <button id="removeClip" hidden>Убрать</button>
+            <p>
+              Видео остаётся на устройстве. WebM с прозрачностью или съёмка на
+              зелёном фоне. Для звука нажмите «Голос».
+            </p>
+          </div>
           <div class="local">
             <strong>Домашние сцены</strong>
             <label
